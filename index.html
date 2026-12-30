@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Revezamento Diário" />
+  <title>Revezamento Diário — Gabriel, Aimy &amp; Hitomi</title>
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Fonte Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Tema Dark AMOLED preto puro (#000000) com destaques em verde esmeralda (#34d399) */
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #000000;
+      color: #f4f4f5;
+      color-scheme: dark;
+      overflow-x: hidden;
+    }
+
+    /* Barra de rolagem discreta */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #000000;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272a;
+      border-radius: 6px;
+    }
+
+    /* Oculta barra de rolagem horizontal mantendo o gesto de deslizar */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-black text-zinc-100 selection:bg-emerald-400 selection:text-black pb-[env(safe-area-inset-bottom)]">
+
+  <!-- CABEÇALHO FIXO COM SAFE-AREA -->
+  <header class="bg-black/95 backdrop-blur-md sticky top-0 z-30 border-b border-zinc-900 pt-[env(safe-area-inset-top)]">
+    <!-- Cabeçalho da aba Revezamento -->
+    <div id="headerRevezamento" class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-full bg-emerald-400/15 border border-emerald-400/40 flex items-center justify-center text-lg font-extrabold text-[#34d399] shrink-0">
+          ✓
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-bold text-base sm:text-lg leading-tight text-white truncate">
+            Revezamento <span class="text-[#34d399]">Diário</span>
+          </h1>
+          <p id="headerSubtitle" class="text-[11px] text-zinc-400 truncate">Gabriel • Aimy • Hitomi</p>
+        </div>
+      </div>
+
+      <span id="syncBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-zinc-900 text-amber-300 border border-amber-500/30 shrink-0 whitespace-nowrap">
+        Conectando...
+      </span>
+    </div>
+
+    <!-- Cabeçalho da aba Histórico -->
+    <div id="headerHistorico" class="hidden max-w-3xl mx-auto px-4 py-3 flex flex-col items-start gap-2">
+      <h1 class="font-bold text-xl sm:text-2xl leading-tight text-white">Histórico de Conclusões</h1>
+      <span id="syncBadgeHistory" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-zinc-900 text-amber-300 border border-amber-500/30 shrink-0 whitespace-nowrap">
+        Conectando...
+      </span>
+    </div>
+  </header>
+
+  <!-- NOTIFICAÇÕES FLUTUANTES (TOASTS) -->
+  <div id="toastBox" class="fixed bottom-24 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-5 pb-[calc(6.5rem+env(safe-area-inset-bottom))] space-y-5">
+
+    <!-- ========================================================= -->
+    <!-- ABA 1: REVEZAMENTO                                        -->
+    <!-- ========================================================= -->
+    <div id="viewRevezamento" class="space-y-5">
+      <!-- Card Próximo da Vez -->
+      <section class="bg-[#0a0a0a] rounded-2xl border border-zinc-800/90 p-5 space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">PRÓXIMO DA VEZ</p>
+            <h2 id="nextPersonName" class="text-2xl sm:text-3xl font-extrabold text-[#34d399] mt-1 truncate">Gabriel</h2>
+            <p id="taskNameDisplay" class="text-xs sm:text-sm text-zinc-400 mt-1">Reabastecer água</p>
+          </div>
+          <button type="button" id="btnOpenConfig" class="bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-800 text-xs font-bold px-3 py-2 rounded-xl cursor-pointer transition shrink-0">
+            ⚙️ Config
+          </button>
+        </div>
+
+        <!-- Botões de conclusão -->
+        <div id="quickCheckButtons" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-3 border-t border-zinc-900"></div>
+      </section>
+
+      <!-- Grade Contagem do Mês Atual -->
+      <section class="space-y-2">
+        <div class="flex items-center justify-between px-1">
+          <h3 id="currentMonthResetTitle" class="text-xs font-bold uppercase tracking-wider text-zinc-400">CONTAGEM DO MÊS</h3>
+          <span id="monthTotalBadge" class="text-xs font-semibold text-[#34d399]">0 no mês</span>
+        </div>
+        <div id="statsGrid" class="grid grid-cols-3 gap-3"></div>
+        <p id="cycleStatusInfo" class="text-[11px] text-zinc-500 px-1">
+          Reset automático ativo na virada do mês (YYYY-MM).
+        </p>
+      </section>
+
+      <!-- Bloco Zerar mês / revezamento -->
+      <section class="bg-[#0a0a0a] rounded-2xl border border-zinc-800/90 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-bold text-white">Zerar mês / revezamento</h3>
+          <p class="text-xs text-zinc-400 mt-0.5">Zera apenas a contagem do mês atual na aba Revezamento, sem apagar o histórico de datas/horas nem o acumulado anual.</p>
+        </div>
+        <button type="button" id="btnOpenReset" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/35 cursor-pointer transition shrink-0">
+          Zerar mês / revezamento
+        </button>
+      </section>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- ABA 2: HISTÓRICO                                          -->
+    <!-- ========================================================= -->
+    <div id="viewHistorico" class="hidden space-y-5">
+      <!-- Pílulas de meses em ordem normal (Janeiro a Dezembro) -->
+      <div id="monthPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+
+      <!-- Contador ANUAL acumulado -->
+      <section class="space-y-2">
+        <div class="flex items-center justify-between gap-2 px-1">
+          <h3 id="annualStatsLabel" class="text-xs font-bold uppercase tracking-wider text-zinc-400">ACUMULADO ANUAL</h3>
+          <span id="annualTotalBadge" class="text-xs font-semibold text-[#34d399] shrink-0">0 no ano</span>
+        </div>
+        <div id="historyStatsGrid" class="grid grid-cols-3 gap-3"></div>
+      </section>
+
+      <!-- Lista filtrada pelo mês selecionado -->
+      <section class="bg-[#0a0a0a] rounded-2xl border border-zinc-800/90 overflow-hidden">
+        <div class="px-4 py-3.5 border-b border-zinc-900 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <svg class="w-4 h-4 text-zinc-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            <h3 id="historyCardTitle" class="font-bold text-sm sm:text-base text-zinc-100 truncate">Histórico</h3>
+          </div>
+          <span id="totalLogsCount" class="text-xs font-medium text-zinc-400 shrink-0">0 registro(s)</span>
+        </div>
+        <div id="historyList" class="divide-y divide-zinc-900 max-h-[55vh] overflow-y-auto overscroll-contain"></div>
+      </section>
+    </div>
+
+  </main>
+
+  <!-- BARRA DE NAVEGAÇÃO INFERIOR FIXA -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-[#0a0a0a]/95 backdrop-blur-md border-t border-zinc-900 pb-[env(safe-area-inset-bottom)]">
+    <div class="max-w-3xl mx-auto grid grid-cols-2">
+      <button type="button" id="navBtnRevezamento" class="flex flex-col items-center justify-center gap-1 py-3 text-[#34d399] transition cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+        </svg>
+        <span class="text-[11px] font-bold">Revezamento</span>
+      </button>
+
+      <button type="button" id="navBtnHistorico" class="flex flex-col items-center justify-center gap-1 py-3 text-zinc-500 hover:text-zinc-300 transition cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span class="text-[11px] font-bold">Histórico</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MODAL DE CONFIGURAÇÕES -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+    <div class="bg-[#111111] rounded-2xl max-w-md w-full max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl border border-zinc-800">
+      <div class="px-5 py-4 bg-black border-b border-zinc-900 flex items-center justify-between shrink-0">
+        <h3 class="font-bold text-base text-white">Configurações</h3>
+        <button type="button" id="btnCloseConfigX" class="text-zinc-400 hover:text-white text-xl font-bold leading-none cursor-pointer">&times;</button>
+      </div>
+
+      <div class="p-5 space-y-4 flex-1 overflow-y-auto overscroll-contain">
+        <div>
+          <label for="inputTaskName" class="block text-xs font-bold text-zinc-400 mb-1">Nome da Tarefa</label>
+          <input type="text" id="inputTaskName" class="w-full bg-black border border-zinc-800 text-zinc-100 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-400" placeholder="Reabastecer água" />
+        </div>
+
+        <div>
+          <label for="inputPeople" class="block text-xs font-bold text-zinc-400 mb-1">Ordem do Revezamento (um nome por linha)</label>
+          <textarea id="inputPeople" rows="4" class="w-full bg-black border border-zinc-800 text-zinc-100 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-400"></textarea>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 bg-black border-t border-zinc-900 flex items-center justify-end gap-2 shrink-0">
+        <button type="button" id="btnCancelConfig" class="px-4 py-2 rounded-xl text-xs font-bold text-zinc-400 hover:bg-zinc-900 cursor-pointer transition">Cancelar</button>
+        <button type="button" id="btnSaveConfig" class="px-5 py-2 rounded-xl text-xs font-extrabold bg-[#34d399] hover:bg-emerald-300 text-black cursor-pointer transition">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE CONFIRMAÇÃO PARA ZERAR O MÊS -->
+  <div id="resetMonthModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+    <div class="bg-[#111111] rounded-2xl max-w-sm w-full max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl border border-zinc-800">
+      <div class="px-5 py-4 bg-black border-b border-zinc-900 flex items-center justify-between shrink-0">
+        <h3 class="font-bold text-base text-white">Zerar mês / revezamento</h3>
+        <button type="button" id="btnCloseResetX" class="text-zinc-400 hover:text-white text-xl font-bold leading-none cursor-pointer">&times;</button>
+      </div>
+      <div class="p-5 space-y-2 flex-1 overflow-y-auto overscroll-contain">
+        <p id="resetMonthConfirmText" class="text-sm text-zinc-200 leading-relaxed">
+          Deseja zerar apenas a contagem do mês atual?
+        </p>
+        <p class="text-xs text-zinc-400">
+          Os registros detalhados (nome, data e hora) e o contador anual na aba Histórico continuarão intactos.
+        </p>
+      </div>
+      <div class="px-5 py-3.5 bg-black border-t border-zinc-900 flex items-center justify-end gap-2 shrink-0">
+        <button type="button" id="btnCancelReset" class="px-4 py-2 rounded-xl text-xs font-bold text-zinc-400 hover:bg-zinc-900 cursor-pointer transition">Cancelar</button>
+        <button type="button" id="btnConfirmReset" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-rose-500 hover:bg-rose-400 text-white cursor-pointer transition">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCRIPT PRINCIPAL -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, onValue, set, push, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const DEFAULT_DB_URL = "https://revezamento-a6083-default-rtdb.firebaseio.com";
+    const LOCAL_KEY = "revezamento_pwa_state_v4";
+
+    const MONTH_NAMES = [
+      "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+      "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
+    ];
+
+    function getCycleKey(dateOrTs = Date.now()) {
+      const d = new Date(dateOrTs);
+      const safe = Number.isNaN(d.getTime()) ? new Date() : d;
+      const year = safe.getFullYear();
+      const month = String(safe.getMonth() + 1).padStart(2, "0");
+      return `${year}-${month}`;
+    }
+
+    function createEmptyCounts(people) {
+      const map = {};
+      (people || []).forEach((name) => {
+        map[name] = 0;
+      });
+      return map;
+    }
+
+    // Estado central estritamente separado
+    const state = {
+      config: {
+        taskName: "Reabastecer água",
+        people: ["Gabriel", "Aimy", "Hitomi"]
+      },
+      monthlyCounts: { Gabriel: 0, Aimy: 0, Hitomi: 0 },
+      annualCounts: { Gabriel: 0, Aimy: 0, Hitomi: 0 },
+      cycleMeta: {
+        cycleKey: getCycleKey(),
+        lastPerson: ""
+      },
+      logs: [],
+      activeTab: "revezamento",
+      selectedMonth: new Date().getMonth()
+    };
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyB1bQAUj4gaF8a0errtpHJl6Ja2Nok0ZIk",
+      authDomain: "revezamento-a6083.firebaseapp.com",
+      databaseURL: DEFAULT_DB_URL,
+      projectId: "revezamento-a6083",
+      storageBucket: "revezamento-a6083.firebasestorage.app",
+      messagingSenderId: "649511434207",
+      appId: "1:649511434207:web:9f8fb0c3735fa2553af66a"
+    };
+
+    let db = null;
+    try {
+      const app = initializeApp(firebaseConfig);
+      db = getDatabase(app);
+    } catch (e) {
+      console.warn("Firebase indisponível, operando em Modo Local:", e);
+    }
+
+    let isCheckingCycle = false;
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg, isError = false) {
+      const box = document.getElementById("toastBox");
+      if (!box) return;
+      const el = document.createElement("div");
+      el.className = isError
+        ? "bg-rose-950 text-rose-200 border border-rose-500/50 px-4 py-2.5 rounded-xl shadow-xl text-xs font-bold transition-opacity"
+        : "bg-[#111111] text-[#34d399] border border-emerald-400/40 px-4 py-2.5 rounded-xl shadow-xl text-xs font-bold transition-opacity";
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        setTimeout(() => el.remove(), 250);
+      }, 2800);
+    }
+
+    function setSyncStatus(text, ok = false) {
+      const cls = ok
+        ? "text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-[#34d399] border border-emerald-400/35 shrink-0 whitespace-nowrap"
+        : "text-[11px] font-bold px-2.5 py-1 rounded-full bg-zinc-900 text-amber-300 border border-amber-500/30 shrink-0 whitespace-nowrap";
+
+      ["syncBadge", "syncBadgeHistory"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = text;
+        el.className = cls;
+      });
+    }
+
+    function normalizeCounts(rawMap) {
+      const result = createEmptyCounts(state.config.people);
+      if (rawMap && typeof rawMap === "object") {
+        Object.keys(rawMap).forEach((name) => {
+          result[name] = Math.max(0, Number(rawMap[name] || 0));
+        });
+      }
+      return result;
+    }
+
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem(LOCAL_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed.config && Array.isArray(parsed.config.people) && parsed.config.people.length) {
+          state.config.people = parsed.config.people;
+        }
+        if (parsed.config && parsed.config.taskName) {
+          state.config.taskName = parsed.config.taskName;
+        }
+        if (parsed.monthlyCounts && typeof parsed.monthlyCounts === "object") {
+          state.monthlyCounts = normalizeCounts(parsed.monthlyCounts);
+        }
+        if (parsed.annualCounts && typeof parsed.annualCounts === "object") {
+          state.annualCounts = normalizeCounts(parsed.annualCounts);
+        }
+        if (parsed.cycleMeta && typeof parsed.cycleMeta === "object") {
+          state.cycleMeta.cycleKey = parsed.cycleMeta.cycleKey || getCycleKey();
+          state.cycleMeta.lastPerson = parsed.cycleMeta.lastPerson || "";
+        }
+        if (Array.isArray(parsed.logs)) {
+          state.logs = parsed.logs;
+        }
+      } catch (e) {
+        console.warn("Erro ao carregar localStorage:", e);
+      }
+    }
+
+    function saveLocal() {
+      try {
+        localStorage.setItem(LOCAL_KEY, JSON.stringify({
+          config: state.config,
+          monthlyCounts: state.monthlyCounts,
+          annualCounts: state.annualCounts,
+          cycleMeta: state.cycleMeta,
+          logs: state.logs
+        }));
+      } catch (e) {
+        console.warn("Erro ao salvar localStorage:", e);
+      }
+    }
+
+    function getLogMonthIndex(log) {
+      if (log.monthKey && /^\d{4}-\d{2}$/.test(log.monthKey)) {
+        const m = parseInt(log.monthKey.split("-")[1], 10);
+        if (!Number.isNaN(m) && m >= 1 && m <= 12) return m - 1;
+      }
+      if (log.timestamp) {
+        const d = new Date(log.timestamp);
+        if (!Number.isNaN(d.getTime())) return d.getMonth();
+      }
+      if (log.dateStr && log.dateStr.includes("/")) {
+        const m = parseInt(log.dateStr.split("/")[1], 10);
+        if (!Number.isNaN(m) && m >= 1 && m <= 12) return m - 1;
+      }
+      return -1;
+    }
+
+    function getNextPerson() {
+      const people = state.config.people;
+      if (!people.length) return "-";
+      const last = state.cycleMeta.lastPerson;
+      if (!last) return people[0];
+      const idx = people.indexOf(last);
+      if (idx === -1) return people[0];
+      return people[(idx + 1) % people.length];
+    }
+
+    // Reset automático na virada do mês: zera SOMENTE monthlyCounts e lastPerson
+    async function checkMonthlyRollover(remoteCycleKey = null) {
+      if (isCheckingCycle) return;
+      isCheckingCycle = true;
+
+      try {
+        const currentCycle = getCycleKey();
+        const storedCycle = remoteCycleKey || state.cycleMeta.cycleKey;
+
+        if (!storedCycle) {
+          state.cycleMeta.cycleKey = currentCycle;
+          saveLocal();
+          if (db) {
+            try {
+              await set(ref(db, "revezamento/cycleMeta"), state.cycleMeta);
+            } catch (e) {
+              console.warn("Falha ao inicializar cycleMeta:", e);
+            }
+          }
+          return;
+        }
+
+        if (storedCycle === currentCycle) {
+          state.cycleMeta.cycleKey = currentCycle;
+          return;
+        }
+
+        // Mudou o mês! Zera SOMENTE monthlyCounts e cycleMeta.lastPerson
+        const zeroed = createEmptyCounts(state.config.people);
+        state.monthlyCounts = zeroed;
+        state.cycleMeta = { cycleKey: currentCycle, lastPerson: "" };
+        state.selectedMonth = new Date().getMonth();
+        saveLocal();
+
+        if (db) {
+          try {
+            await set(ref(db, "revezamento/monthlyCounts"), zeroed);
+            await set(ref(db, "revezamento/cycleMeta"), state.cycleMeta);
+          } catch (e) {
+            console.warn("Falha ao gravar rollover no Firebase:", e);
+          }
+        }
+
+        render();
+        showToast(`Novo mês (${MONTH_NAMES[new Date().getMonth()]})! Contagem mensal zerada automaticamente.`);
+      } finally {
+        isCheckingCycle = false;
+      }
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      const isRev = tab === "revezamento";
+
+      document.getElementById("headerRevezamento").classList.toggle("hidden", !isRev);
+      document.getElementById("headerHistorico").classList.toggle("hidden", isRev);
+      document.getElementById("viewRevezamento").classList.toggle("hidden", !isRev);
+      document.getElementById("viewHistorico").classList.toggle("hidden", isRev);
+
+      const btnRev = document.getElementById("navBtnRevezamento");
+      const btnHist = document.getElementById("navBtnHistorico");
+
+      if (isRev) {
+        btnRev.className = "flex flex-col items-center justify-center gap-1 py-3 text-[#34d399] transition cursor-pointer";
+        btnHist.className = "flex flex-col items-center justify-center gap-1 py-3 text-zinc-500 hover:text-zinc-300 transition cursor-pointer";
+      } else {
+        btnRev.className = "flex flex-col items-center justify-center gap-1 py-3 text-zinc-500 hover:text-zinc-300 transition cursor-pointer";
+        btnHist.className = "flex flex-col items-center justify-center gap-1 py-3 text-[#34d399] transition cursor-pointer";
+      }
+
+      render();
+    }
+
+    function render() {
+      const now = new Date();
+      const currentMonthIdx = now.getMonth();
+      const currentYear = now.getFullYear();
+      const currentCycle = getCycleKey(now);
+      const people = state.config.people;
+      const nextPerson = getNextPerson();
+
+      // Cabeçalho e Card Próximo da Vez
+      document.getElementById("headerSubtitle").textContent = people.join(" • ");
+      document.getElementById("nextPersonName").textContent = nextPerson;
+      document.getElementById("taskNameDisplay").textContent = state.config.taskName;
+      document.getElementById("currentMonthResetTitle").textContent = `CONTAGEM DE ${MONTH_NAMES[currentMonthIdx].toUpperCase()}`;
+      document.getElementById("cycleStatusInfo").textContent = `Reset automático ativo na virada do mês (${currentCycle}).`;
+
+      // Botões de ação dos 3 membros
+      const btnsEl = document.getElementById("quickCheckButtons");
+      btnsEl.innerHTML = "";
+      people.forEach((person) => {
+        const isNext = person === nextPerson;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = isNext
+          ? "py-3.5 px-4 rounded-xl bg-[#10b981] hover:bg-[#34d399] text-black font-extrabold text-sm shadow-lg shadow-emerald-500/20 cursor-pointer transition"
+          : "py-3.5 px-4 rounded-xl bg-[#111111] hover:bg-zinc-900 text-zinc-200 border border-zinc-800 font-bold text-sm cursor-pointer transition";
+        btn.textContent = isNext ? `✓ ${person} (Vez)` : `✓ ${person}`;
+        btn.addEventListener("click", () => markDone(person));
+        btnsEl.appendChild(btn);
+      });
+
+      // Cards de contagem mensal (aba Revezamento)
+      const monthCounts = normalizeCounts(state.monthlyCounts);
+      let monthTotal = 0;
+      const statsEl = document.getElementById("statsGrid");
+      statsEl.innerHTML = "";
+      people.forEach((person) => {
+        const count = Number(monthCounts[person] || 0);
+        monthTotal += count;
+        const card = document.createElement("div");
+        card.className = "bg-[#0a0a0a] rounded-2xl border border-zinc-800/90 p-3.5 text-center";
+        card.innerHTML = `
+          <p class="text-xs font-bold text-zinc-400 truncate">${escapeHtml(person)}</p>
+          <p class="text-2xl font-extrabold text-white mt-0.5">${count}</p>
+          <p class="text-[10px] text-zinc-500 mt-0.5">em ${MONTH_NAMES[currentMonthIdx]}</p>
+        `;
+        statsEl.appendChild(card);
+      });
+      document.getElementById("monthTotalBadge").textContent = `${monthTotal} no mês`;
+
+      // Pílulas de meses (Janeiro a Dezembro)
+      const pillsEl = document.getElementById("monthPills");
+      pillsEl.innerHTML = "";
+      MONTH_NAMES.forEach((mName, idx) => {
+        const isSelected = idx === state.selectedMonth;
+        const pill = document.createElement("button");
+        pill.type = "button";
+        pill.className = isSelected
+          ? "px-4 py-1.5 rounded-full text-xs font-bold bg-emerald-400/20 text-[#34d399] border border-emerald-400/50 shrink-0 cursor-pointer transition"
+          : "px-4 py-1.5 rounded-full text-xs font-bold bg-[#0a0a0a] text-zinc-400 border border-zinc-800 hover:border-zinc-700 hover:text-zinc-200 shrink-0 cursor-pointer transition";
+        pill.textContent = mName;
+        pill.addEventListener("click", () => {
+          state.selectedMonth = idx;
+          render();
+        });
+        pillsEl.appendChild(pill);
+      });
+
+      // Cards de acumulado anual (aba Histórico)
+      const annualCounts = normalizeCounts(state.annualCounts);
+      let annualTotal = 0;
+      const histStatsEl = document.getElementById("historyStatsGrid");
+      histStatsEl.innerHTML = "";
+      people.forEach((person) => {
+        const count = Number(annualCounts[person] || 0);
+        annualTotal += count;
+        const card = document.createElement("div");
+        card.className = "bg-[#0a0a0a] rounded-2xl border border-zinc-800/90 p-3.5 text-center";
+        card.innerHTML = `
+          <p class="text-xs font-bold text-zinc-400 truncate">${escapeHtml(person)}</p>
+          <p class="text-2xl font-extrabold text-white mt-0.5">${count}</p>
+          <p class="text-[10px] text-zinc-500 mt-0.5">no ano</p>
+        `;
+        histStatsEl.appendChild(card);
+      });
+      document.getElementById("annualStatsLabel").textContent = `ACUMULADO ANUAL ${currentYear}`;
+      document.getElementById("annualTotalBadge").textContent = `${annualTotal} no ano`;
+
+      // Lista de logs do mês selecionado
+      const monthLogs = state.logs.filter((l) => getLogMonthIndex(l) === state.selectedMonth);
+      document.getElementById("historyCardTitle").textContent = `Histórico de ${MONTH_NAMES[state.selectedMonth]}`;
+      document.getElementById("totalLogsCount").textContent = `${monthLogs.length} registro(s)`;
+
+      const listEl = document.getElementById("historyList");
+      listEl.innerHTML = "";
+      if (!monthLogs.length) {
+        listEl.innerHTML = `<div class="p-8 text-center text-zinc-500 text-sm">Nenhuma tarefa marcada ainda.</div>`;
+        return;
+      }
+
+      monthLogs.forEach((log) => {
+        const row = document.createElement("div");
+        row.className = "px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-zinc-900/40 transition";
+
+        const info = document.createElement("div");
+        info.innerHTML = `
+          <p class="font-bold text-sm text-white">✓ ${escapeHtml(log.person)}</p>
+          <p class="text-xs text-zinc-400 mt-0.5">${escapeHtml(log.dateStr)} às ${escapeHtml(log.timeStr)}</p>
+        `;
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "text-[11px] font-bold text-rose-300 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 px-2.5 py-1.5 rounded-lg cursor-pointer transition shrink-0";
+        delBtn.textContent = "Excluir";
+        delBtn.addEventListener("click", () => deleteLog(log));
+
+        row.appendChild(info);
+        row.appendChild(delBtn);
+        listEl.appendChild(row);
+      });
+    }
+
+    async function markDone(person) {
+      const now = new Date();
+      const dateStr = now.toLocaleDateString("pt-BR");
+      const timeStr = now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+      const monthKey = getCycleKey(now);
+      const entry = {
+        person,
+        task: state.config.taskName,
+        timestamp: now.getTime(),
+        dateStr,
+        timeStr,
+        monthKey,
+        year: now.getFullYear()
+      };
+
+      state.monthlyCounts = normalizeCounts(state.monthlyCounts);
+      state.monthlyCounts[person] = Number(state.monthlyCounts[person] || 0) + 1;
+
+      state.annualCounts = normalizeCounts(state.annualCounts);
+      state.annualCounts[person] = Number(state.annualCounts[person] || 0) + 1;
+
+      state.cycleMeta.lastPerson = person;
+      state.cycleMeta.cycleKey = monthKey;
+
+      if (db) {
+        try {
+          await push(ref(db, "revezamento/logs"), entry);
+          await set(ref(db, `revezamento/monthlyCounts/${person}`), state.monthlyCounts[person]);
+          await set(ref(db, `revezamento/annualCounts/${person}`), state.annualCounts[person]);
+          await set(ref(db, "revezamento/cycleMeta"), state.cycleMeta);
+          saveLocal();
+          render();
+          showToast(`${person} marcou como concluído!`);
+          return;
+        } catch (e) {
+          console.warn("Erro ao salvar no Firebase, salvando local:", e);
+        }
+      }
+
+      state.logs.unshift({ id: "local_" + now.getTime(), ...entry });
+      saveLocal();
+      render();
+      showToast(`${person} marcado (Modo Local)!`);
+    }
+
+    async function confirmResetCurrentMonth() {
+      const monthName = MONTH_NAMES[new Date().getMonth()];
+      const zeroed = createEmptyCounts(state.config.people);
+
+      // Zera SOMENTE monthlyCounts e cycleMeta.lastPerson
+      state.monthlyCounts = zeroed;
+      state.cycleMeta.lastPerson = "";
+      state.cycleMeta.cycleKey = getCycleKey();
+      saveLocal();
+
+      if (db) {
+        try {
+          await set(ref(db, "revezamento/monthlyCounts"), zeroed);
+          await set(ref(db, "revezamento/cycleMeta"), state.cycleMeta);
+          closeResetModal();
+          render();
+          showToast(`Contagem de ${monthName} zerada! Histórico e acumulado anual preservados.`);
+          return;
+        } catch (e) {
+          console.warn("Erro ao zerar mês no Firebase:", e);
+        }
+      }
+
+      closeResetModal();
+      render();
+      showToast(`Contagem de ${monthName} zerada (Modo Local)!`);
+    }
+
+    async function deleteLog(log) {
+      const person = log.person;
+      state.annualCounts = normalizeCounts(state.annualCounts);
+      if (person && Number(state.annualCounts[person] || 0) > 0) {
+        state.annualCounts[person] = Number(state.annualCounts[person]) - 1;
+      }
+
+      if (db && !String(log.id).startsWith("local_")) {
+        try {
+          await remove(ref(db, `revezamento/logs/${log.id}`));
+          if (person) {
+            await set(ref(db, `revezamento/annualCounts/${person}`), state.annualCounts[person]);
+          }
+          saveLocal();
+          render();
+          showToast("Registro excluído.");
+          return;
+        } catch (e) {
+          console.warn("Erro ao excluir registro:", e);
+          showToast("Erro ao excluir no servidor.", true);
+          return;
+        }
+      }
+
+      state.logs = state.logs.filter((item) => item.id !== log.id);
+      saveLocal();
+      render();
+      showToast("Registro excluído.");
+    }
+
+    function openConfigModal() {
+      document.getElementById("inputTaskName").value = state.config.taskName;
+      document.getElementById("inputPeople").value = state.config.people.join("\n");
+      document.getElementById("settingsModal").classList.remove("hidden");
+    }
+
+    function closeConfigModal() {
+      document.getElementById("settingsModal").classList.add("hidden");
+    }
+
+    async function saveConfig() {
+      const taskName = document.getElementById("inputTaskName").value.trim() || "Reabastecer água";
+      const people = document.getElementById("inputPeople").value
+        .split("\n")
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      if (!people.length) {
+        showToast("Adicione pelo menos 1 nome.", true);
+        return;
+      }
+
+      state.config = { taskName, people };
+      state.monthlyCounts = normalizeCounts(state.monthlyCounts);
+      state.annualCounts = normalizeCounts(state.annualCounts);
+      saveLocal();
+
+      if (db) {
+        try {
+          await set(ref(db, "revezamento/config"), state.config);
+        } catch (e) {
+          console.warn("Erro ao salvar config:", e);
+        }
+      }
+
+      closeConfigModal();
+      render();
+      showToast("Configurações salvas!");
+    }
+
+    function openResetModal() {
+      const monthName = MONTH_NAMES[new Date().getMonth()];
+      document.getElementById("resetMonthConfirmText").textContent =
+        `Deseja zerar apenas a contagem de ${monthName} na aba Revezamento?`;
+      document.getElementById("resetMonthModal").classList.remove("hidden");
+    }
+
+    function closeResetModal() {
+      document.getElementById("resetMonthModal").classList.add("hidden");
+    }
+
+    function bindUiEvents() {
+      document.getElementById("navBtnRevezamento").addEventListener("click", () => switchTab("revezamento"));
+      document.getElementById("navBtnHistorico").addEventListener("click", () => switchTab("historico"));
+      document.getElementById("btnOpenConfig").addEventListener("click", openConfigModal);
+      document.getElementById("btnCloseConfigX").addEventListener("click", closeConfigModal);
+      document.getElementById("btnCancelConfig").addEventListener("click", closeConfigModal);
+      document.getElementById("btnSaveConfig").addEventListener("click", saveConfig);
+      document.getElementById("btnOpenReset").addEventListener("click", openResetModal);
+      document.getElementById("btnCloseResetX").addEventListener("click", closeResetModal);
+      document.getElementById("btnCancelReset").addEventListener("click", closeResetModal);
+      document.getElementById("btnConfirmReset").addEventListener("click", confirmResetCurrentMonth);
+    }
+
+    function bindFirebase() {
+      if (!db) {
+        setSyncStatus("Modo Local", false);
+        return;
+      }
+
+      onValue(ref(db, "revezamento/config"), (snap) => {
+        const val = snap.val();
+        if (val && typeof val === "object") {
+          if (val.taskName) state.config.taskName = val.taskName;
+          if (Array.isArray(val.people) && val.people.length) state.config.people = val.people;
+          saveLocal();
+          render();
+        }
+        setSyncStatus("Online • Sincronizado", true);
+      }, () => setSyncStatus("Modo Local", false));
+
+      onValue(ref(db, "revezamento/monthlyCounts"), (snap) => {
+        const val = snap.val();
+        if (val && typeof val === "object") {
+          state.monthlyCounts = normalizeCounts(val);
+          saveLocal();
+          render();
+        }
+        setSyncStatus("Online • Sincronizado", true);
+      }, () => setSyncStatus("Modo Local", false));
+
+      onValue(ref(db, "revezamento/annualCounts"), (snap) => {
+        const val = snap.val();
+        if (val && typeof val === "object") {
+          state.annualCounts = normalizeCounts(val);
+          saveLocal();
+          render();
+        }
+        setSyncStatus("Online • Sincronizado", true);
+      }, () => setSyncStatus("Modo Local", false));
+
+      onValue(ref(db, "revezamento/cycleMeta"), (snap) => {
+        const val = snap.val();
+        if (val && typeof val === "object") {
+          if (typeof val.lastPerson === "string") {
+            state.cycleMeta.lastPerson = val.lastPerson;
+          }
+          if (typeof val.cycleKey === "string") {
+            state.cycleMeta.cycleKey = val.cycleKey;
+          }
+          saveLocal();
+          render();
+        }
+        const remoteCycle = val && typeof val.cycleKey === "string" ? val.cycleKey : null;
+        checkMonthlyRollover(remoteCycle);
+      }, () => setSyncStatus("Modo Local", false));
+
+      onValue(ref(db, "revezamento/logs"), (snap) => {
+        const val = snap.val() || {};
+        const arr = Object.keys(val).map((id) => ({ id, ...val[id] }));
+        arr.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+        state.logs = arr;
+        saveLocal();
+        render();
+        setSyncStatus("Online • Sincronizado", true);
+      }, () => setSyncStatus("Modo Local", false));
+    }
+
+    // Expõe helpers globais por segurança
+    window.switchTab = switchTab;
+    window.openConfigModal = openConfigModal;
+    window.closeConfigModal = closeConfigModal;
+    window.openResetModal = openResetModal;
+    window.closeResetModal = closeResetModal;
+
+    // Inicialização
+    loadLocal();
+    bindUiEvents();
+    checkMonthlyRollover();
+    render();
+    bindFirebase();
+
+    // Verifica virada de mês automaticamente a cada 60 segundos
+    setInterval(() => {
+      checkMonthlyRollover();
+    }, 60000);
+  </script>
+</body>
+</html>
