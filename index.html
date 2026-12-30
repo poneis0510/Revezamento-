@@ -114,7 +114,7 @@
             <h1 class="text-lg font-bold leading-tight truncate">
               Revezamento <span class="text-emerald-400">Diário</span>
             </h1>
-            <p class="text-xs text-zinc-400 truncate">Gabriel • Aimy • Hitomi</p>
+            <p id="header-people-list" class="text-xs text-zinc-400 truncate">Gabriel • Aimy • Hitomi</p>
           </div>
         </div>
         <span id="status-badge-1" class="text-[11px] font-medium px-2.5 py-1 rounded-full border border-emerald-500/30 bg-emerald-950/60 text-emerald-400 whitespace-nowrap shrink-0">
@@ -240,11 +240,33 @@
         <h3 class="text-base font-bold text-white">Configurações</h3>
         <button id="btn-close-config" type="button" class="text-zinc-400 hover:text-white text-xl leading-none px-1">&times;</button>
       </div>
+
+      <!-- Nome da tarefa -->
       <div class="flex flex-col gap-1.5">
         <label for="input-task-name" class="text-xs font-medium text-zinc-300">Nome da tarefa</label>
         <input id="input-task-name" type="text" placeholder="Reabastecer água" class="w-full px-3 py-2.5 rounded-xl bg-black border border-zinc-700 text-sm text-white focus:outline-none focus:border-emerald-400" />
       </div>
-      <div class="flex gap-2 justify-end pt-1">
+
+      <!-- Gerenciar Pessoas (Editar, Reordenar, Remover, Adicionar) -->
+      <div class="flex flex-col gap-2 pt-2 border-t border-zinc-800/80">
+        <div class="flex items-center justify-between">
+          <label class="text-xs font-medium text-zinc-300">Pessoas e ordem do revezamento</label>
+          <span class="text-[10px] text-zinc-500">↑ ↓ ordena</span>
+        </div>
+
+        <div id="config-people-list" class="flex flex-col gap-2">
+          <!-- Itens renderizados via JS -->
+        </div>
+
+        <div class="flex items-center gap-2 pt-1">
+          <input id="input-new-person" type="text" placeholder="Adicionar nova pessoa..." class="flex-1 px-3 py-2 rounded-xl bg-black border border-zinc-700 text-xs text-white focus:outline-none focus:border-emerald-400" />
+          <button id="btn-add-person" type="button" class="px-3 py-2 rounded-xl bg-zinc-900 border border-emerald-500/40 text-emerald-400 text-xs font-semibold hover:bg-emerald-950/60 shrink-0">
+            + Adicionar
+          </button>
+        </div>
+      </div>
+
+      <div class="flex gap-2 justify-end pt-2 border-t border-zinc-800/80">
         <button id="btn-cancel-config" type="button" class="px-4 py-2 rounded-xl border border-zinc-700 text-xs font-medium text-zinc-300 hover:bg-zinc-900">Cancelar</button>
         <button id="btn-save-config" type="button" class="px-4 py-2 rounded-xl bg-emerald-500 text-black text-xs font-bold hover:bg-emerald-400">Salvar</button>
       </div>
@@ -304,7 +326,7 @@
       runTransaction
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-    const PEOPLE = ["Gabriel", "Aimy", "Hitomi"];
+    const DEFAULT_PEOPLE = ["Gabriel", "Aimy", "Hitomi"];
     const MONTHS = [
       "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
       "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
@@ -314,7 +336,7 @@
       databaseURL: "https://revezamento-a6083-default-rtdb.firebaseio.com/"
     };
 
-    const LS_KEY = "revezamento_pwa_state_v4";
+    const LS_KEY = "revezamento_pwa_state_v5";
 
     function getCurrentCycleKey(date = new Date()) {
       const y = date.getFullYear();
@@ -322,14 +344,31 @@
       return `${y}-${m}`;
     }
 
-    function getEmptyCounts() {
-      return { Gabriel: 0, Aimy: 0, Hitomi: 0 };
+    function getEmptyCounts(peopleList = state.people) {
+      const obj = {};
+      peopleList.forEach((p) => { obj[p] = 0; });
+      return obj;
+    }
+
+    function sanitizePeople(list) {
+      if (!Array.isArray(list)) return [...DEFAULT_PEOPLE];
+      const cleaned = [];
+      const seen = new Set();
+      list.forEach((raw) => {
+        const name = String(raw || "").trim();
+        if (name && !seen.has(name)) {
+          seen.add(name);
+          cleaned.push(name);
+        }
+      });
+      return cleaned.length > 0 ? cleaned : [...DEFAULT_PEOPLE];
     }
 
     let state = {
       taskName: "Reabastecer água",
-      monthlyCounts: getEmptyCounts(),
-      annualCounts: getEmptyCounts(),
+      people: [...DEFAULT_PEOPLE],
+      monthlyCounts: { Gabriel: 0, Aimy: 0, Hitomi: 0 },
+      annualCounts: { Gabriel: 0, Aimy: 0, Hitomi: 0 },
       cycleMeta: {
         cycleKey: getCurrentCycleKey(),
         lastPerson: null
@@ -340,6 +379,10 @@
       online: false
     };
 
+    // Estado temporário dentro do modal de Configurações
+    // Cada item: { name: string, origName: string | null }
+    let draftPeople = [];
+
     let db = null;
     let isHandlingRollover = false;
 
@@ -349,6 +392,7 @@
         if (!raw) return;
         const parsed = JSON.parse(raw);
         if (parsed.taskName) state.taskName = parsed.taskName;
+        if (parsed.people) state.people = sanitizePeople(parsed.people);
         if (parsed.monthlyCounts) state.monthlyCounts = { ...getEmptyCounts(), ...parsed.monthlyCounts };
         if (parsed.annualCounts) state.annualCounts = { ...getEmptyCounts(), ...parsed.annualCounts };
         if (parsed.cycleMeta) state.cycleMeta = { ...state.cycleMeta, ...parsed.cycleMeta };
@@ -362,6 +406,7 @@
       try {
         localStorage.setItem(LS_KEY, JSON.stringify({
           taskName: state.taskName,
+          people: state.people,
           monthlyCounts: state.monthlyCounts,
           annualCounts: state.annualCounts,
           cycleMeta: state.cycleMeta,
@@ -399,11 +444,13 @@
     }
 
     function getNextPerson() {
+      const people = state.people;
+      if (!people.length) return "—";
       const last = state.cycleMeta?.lastPerson;
-      if (!last) return PEOPLE[0];
-      const idx = PEOPLE.indexOf(last);
-      if (idx === -1) return PEOPLE[0];
-      return PEOPLE[(idx + 1) % PEOPLE.length];
+      if (!last) return people[0];
+      const idx = people.indexOf(last);
+      if (idx === -1) return people[0];
+      return people[(idx + 1) % people.length];
     }
 
     function formatDateTime(ts) {
@@ -420,6 +467,13 @@
       const now = new Date();
       const currentMonthName = MONTHS[now.getMonth()];
       const currentYear = now.getFullYear();
+
+      // Cabeçalho com lista dinâmica de pessoas
+      const headerList = document.getElementById("header-people-list");
+      if (headerList) {
+        headerList.textContent = state.people.join(" • ");
+      }
+      document.title = `Revezamento Diário — ${state.people.join(", ")}`;
 
       // Abas
       const tabRev = document.getElementById("tab-revezamento");
@@ -444,10 +498,10 @@
       document.getElementById("next-person-name").textContent = nextPerson;
       document.getElementById("task-name-display").textContent = state.taskName;
 
-      // Botões dos 3 nomes
+      // Botões dinâmicos das pessoas
       const btnContainer = document.getElementById("person-buttons");
       btnContainer.innerHTML = "";
-      PEOPLE.forEach((person) => {
+      state.people.forEach((person) => {
         const isTurn = person === nextPerson;
         const btn = document.createElement("button");
         btn.type = "button";
@@ -461,17 +515,17 @@
 
       // Contagem Mensal (aba Revezamento)
       document.getElementById("monthly-label").textContent = `CONTAGEM DE ${currentMonthName.toUpperCase()}`;
-      const monthlyTotal = PEOPLE.reduce((sum, p) => sum + (Number(state.monthlyCounts[p]) || 0), 0);
+      const monthlyTotal = state.people.reduce((sum, p) => sum + (Number(state.monthlyCounts[p]) || 0), 0);
       document.getElementById("monthly-total-badge").textContent = `${monthlyTotal} no mês`;
 
       const monthlyCards = document.getElementById("monthly-cards");
       monthlyCards.innerHTML = "";
-      PEOPLE.forEach((p) => {
+      state.people.forEach((p) => {
         const count = Number(state.monthlyCounts[p]) || 0;
         const card = document.createElement("div");
         card.className = "rounded-2xl border border-zinc-800/90 bg-zinc-950/90 p-3 text-center flex flex-col items-center justify-center";
         card.innerHTML = `
-          <span class="text-xs text-zinc-400 font-medium">${p}</span>
+          <span class="text-xs text-zinc-400 font-medium truncate max-w-full">${p}</span>
           <span class="text-2xl font-extrabold text-white mt-0.5">${count}</span>
           <span class="text-[10px] text-zinc-500 mt-0.5">em ${currentMonthName}</span>
         `;
@@ -498,17 +552,17 @@
 
       // Acumulado Anual (NÃO ZERA ao limpar o mês)
       document.getElementById("annual-label").textContent = `ACUMULADO ANUAL ${currentYear} (NÃO ZERA AO LIMPAR O MÊS)`;
-      const annualTotal = PEOPLE.reduce((sum, p) => sum + (Number(state.annualCounts[p]) || 0), 0);
+      const annualTotal = state.people.reduce((sum, p) => sum + (Number(state.annualCounts[p]) || 0), 0);
       document.getElementById("annual-total-badge").textContent = `${annualTotal} no ano`;
 
       const annualCards = document.getElementById("annual-cards");
       annualCards.innerHTML = "";
-      PEOPLE.forEach((p) => {
+      state.people.forEach((p) => {
         const count = Number(state.annualCounts[p]) || 0;
         const card = document.createElement("div");
         card.className = "rounded-2xl border border-zinc-800/90 bg-zinc-950/90 p-3 text-center flex flex-col items-center justify-center";
         card.innerHTML = `
-          <span class="text-xs text-zinc-400 font-medium">${p}</span>
+          <span class="text-xs text-zinc-400 font-medium truncate max-w-full">${p}</span>
           <span class="text-2xl font-extrabold text-white mt-0.5">${count}</span>
           <span class="text-[10px] text-zinc-500 mt-0.5">acumulado ${currentYear}</span>
         `;
@@ -556,6 +610,85 @@
       }
     }
 
+    // Renderiza a lista editável/reordenável dentro do Modal de Configurações
+    function renderConfigPeopleList() {
+      const container = document.getElementById("config-people-list");
+      container.innerHTML = "";
+
+      draftPeople.forEach((item, idx) => {
+        const row = document.createElement("div");
+        row.className = "flex items-center gap-1.5";
+
+        const input = document.createElement("input");
+        input.type = "text";
+        input.value = item.name;
+        input.placeholder = "Nome";
+        input.className = "flex-1 min-w-0 px-3 py-2 rounded-xl bg-black border border-zinc-700 text-xs text-white focus:outline-none focus:border-emerald-400";
+        input.addEventListener("input", (e) => {
+          draftPeople[idx].name = e.target.value;
+        });
+
+        const btnUp = document.createElement("button");
+        btnUp.type = "button";
+        btnUp.title = "Mover para cima";
+        btnUp.textContent = "↑";
+        btnUp.disabled = idx === 0;
+        btnUp.className = "w-8 h-8 rounded-lg border border-zinc-700 bg-zinc-900 text-xs font-bold text-zinc-200 hover:bg-zinc-800 disabled:opacity-30 shrink-0";
+        btnUp.addEventListener("click", () => {
+          if (idx === 0) return;
+          const tmp = draftPeople[idx - 1];
+          draftPeople[idx - 1] = draftPeople[idx];
+          draftPeople[idx] = tmp;
+          renderConfigPeopleList();
+        });
+
+        const btnDown = document.createElement("button");
+        btnDown.type = "button";
+        btnDown.title = "Mover para baixo";
+        btnDown.textContent = "↓";
+        btnDown.disabled = idx === draftPeople.length - 1;
+        btnDown.className = "w-8 h-8 rounded-lg border border-zinc-700 bg-zinc-900 text-xs font-bold text-zinc-200 hover:bg-zinc-800 disabled:opacity-30 shrink-0";
+        btnDown.addEventListener("click", () => {
+          if (idx === draftPeople.length - 1) return;
+          const tmp = draftPeople[idx + 1];
+          draftPeople[idx + 1] = draftPeople[idx];
+          draftPeople[idx] = tmp;
+          renderConfigPeopleList();
+        });
+
+        const btnDel = document.createElement("button");
+        btnDel.type = "button";
+        btnDel.title = "Remover";
+        btnDel.textContent = "×";
+        btnDel.disabled = draftPeople.length <= 1;
+        btnDel.className = "w-8 h-8 rounded-lg border border-red-800/60 bg-red-950/60 text-sm font-bold text-red-300 hover:bg-red-900/60 disabled:opacity-30 shrink-0";
+        btnDel.addEventListener("click", () => {
+          if (draftPeople.length <= 1) return;
+          draftPeople.splice(idx, 1);
+          renderConfigPeopleList();
+        });
+
+        row.appendChild(input);
+        row.appendChild(btnUp);
+        row.appendChild(btnDown);
+        row.appendChild(btnDel);
+        container.appendChild(row);
+      });
+    }
+
+    function addDraftPerson() {
+      const inp = document.getElementById("input-new-person");
+      const name = inp.value.trim();
+      if (!name) return;
+      if (draftPeople.some((d) => d.name.trim().toLowerCase() === name.toLowerCase())) {
+        showToast("Essa pessoa já está na lista");
+        return;
+      }
+      draftPeople.push({ name, origName: null });
+      inp.value = "";
+      renderConfigPeopleList();
+    }
+
     async function checkAutoMonthlyRollover() {
       if (isHandlingRollover) return;
       const currentKey = getCurrentCycleKey();
@@ -573,7 +706,7 @@
         saveLocal();
 
         if (db) {
-          await set(ref(db, "revezamento/monthlyCounts"), getEmptyCounts());
+          await set(ref(db, "revezamento/monthlyCounts"), state.monthlyCounts);
           await set(ref(db, "revezamento/cycleMeta"), state.cycleMeta);
         }
         render();
@@ -647,7 +780,7 @@
 
       if (db) {
         try {
-          await set(ref(db, "revezamento/monthlyCounts"), getEmptyCounts());
+          await set(ref(db, "revezamento/monthlyCounts"), state.monthlyCounts);
           await set(ref(db, "revezamento/cycleMeta"), state.cycleMeta);
         } catch (e) {
           console.warn("Erro ao zerar mês no Firebase:", e);
@@ -665,26 +798,73 @@
 
       if (db) {
         try {
-          await set(ref(db, "revezamento/annualCounts"), getEmptyCounts());
+          await set(ref(db, "revezamento/annualCounts"), state.annualCounts);
         } catch (e) {
           console.warn("Erro ao zerar acumulado anual no Firebase:", e);
         }
       }
     }
 
-    async function saveTaskConfig() {
+    async function saveConfig() {
       const val = document.getElementById("input-task-name").value.trim() || "Reabastecer água";
       state.taskName = val;
+
+      // Sanitiza nomes editados e mantém contagem de quem foi renomeado
+      const newPeople = [];
+      const seen = new Set();
+      const newMonthly = {};
+      const newAnnual = {};
+      const renameMap = {};
+
+      draftPeople.forEach((item) => {
+        const clean = item.name.trim();
+        if (!clean || seen.has(clean)) return;
+        seen.add(clean);
+        newPeople.push(clean);
+
+        if (item.origName) {
+          renameMap[item.origName] = clean;
+          newMonthly[clean] = Number(state.monthlyCounts[item.origName]) || 0;
+          newAnnual[clean] = Number(state.annualCounts[item.origName]) || 0;
+        } else {
+          newMonthly[clean] = Number(state.monthlyCounts[clean]) || 0;
+          newAnnual[clean] = Number(state.annualCounts[clean]) || 0;
+        }
+      });
+
+      if (newPeople.length === 0) {
+        showToast("Adicione pelo menos 1 pessoa");
+        return;
+      }
+
+      // Atualiza lastPerson se a pessoa tiver sido renomeada ou removida
+      if (state.cycleMeta?.lastPerson) {
+        const oldLast = state.cycleMeta.lastPerson;
+        if (renameMap[oldLast]) {
+          state.cycleMeta.lastPerson = renameMap[oldLast];
+        } else if (!newPeople.includes(oldLast)) {
+          state.cycleMeta.lastPerson = null;
+        }
+      }
+
+      state.people = newPeople;
+      state.monthlyCounts = { ...state.monthlyCounts, ...newMonthly };
+      state.annualCounts = { ...state.annualCounts, ...newAnnual };
+
       saveLocal();
       render();
       closeModal("modal-config");
-      showToast("Configuração salva!");
+      showToast("Configurações salvas!");
 
       if (db) {
         try {
           await set(ref(db, "revezamento/taskName"), val);
+          await set(ref(db, "revezamento/people"), newPeople);
+          await set(ref(db, "revezamento/monthlyCounts"), state.monthlyCounts);
+          await set(ref(db, "revezamento/annualCounts"), state.annualCounts);
+          await set(ref(db, "revezamento/cycleMeta"), state.cycleMeta);
         } catch (e) {
-          console.warn("Erro ao salvar tarefa no Firebase:", e);
+          console.warn("Erro ao salvar configurações no Firebase:", e);
         }
       }
     }
@@ -708,11 +888,22 @@
 
       document.getElementById("btn-open-config").addEventListener("click", () => {
         document.getElementById("input-task-name").value = state.taskName;
+        draftPeople = state.people.map((name) => ({ name, origName: name }));
+        document.getElementById("input-new-person").value = "";
+        renderConfigPeopleList();
         openModal("modal-config");
       });
+      document.getElementById("btn-add-person").addEventListener("click", addDraftPerson);
+      document.getElementById("input-new-person").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          addDraftPerson();
+        }
+      });
+
       document.getElementById("btn-close-config").addEventListener("click", () => closeModal("modal-config"));
       document.getElementById("btn-cancel-config").addEventListener("click", () => closeModal("modal-config"));
-      document.getElementById("btn-save-config").addEventListener("click", saveTaskConfig);
+      document.getElementById("btn-save-config").addEventListener("click", saveConfig);
 
       document.getElementById("btn-open-reset").addEventListener("click", () => openModal("modal-reset"));
       document.getElementById("btn-cancel-reset").addEventListener("click", () => closeModal("modal-reset"));
@@ -735,6 +926,14 @@
         onValue(ref(db, "revezamento/taskName"), (snap) => {
           if (snap.exists() && snap.val()) {
             state.taskName = snap.val();
+            saveLocal();
+            render();
+          }
+        });
+
+        onValue(ref(db, "revezamento/people"), (snap) => {
+          if (snap.exists() && Array.isArray(snap.val())) {
+            state.people = sanitizePeople(snap.val());
             saveLocal();
             render();
           }
