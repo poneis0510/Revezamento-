@@ -3,383 +3,355 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#000000" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Revezamento Diário" />
   <title>Revezamento Diário — Gabriel, Aimy &amp; Hitomi</title>
 
-  <!-- Tailwind CSS via CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- PWA / Instalação Android & iPhone -->
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Revezamento" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link id="apple-touch-icon-link" rel="apple-touch-icon" href="./icon.svg" />
 
-  <!-- Fonte Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS CDN & Fonte Inter -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Gera ícone PNG em alta resolução para compatibilidade total com iOS -->
+  <script>
+    (function generateAppleIcon() {
+      try {
+        const size = 180;
+        const c = document.createElement('canvas');
+        c.width = size;
+        c.height = size;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, size, size);
+
+        const pad = 10;
+        const r = 34;
+        ctx.fillStyle = '#052e23';
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(pad + r, pad);
+        ctx.lineTo(size - pad - r, pad);
+        ctx.quadraticCurveTo(size - pad, pad, size - pad, pad + r);
+        ctx.lineTo(size - pad, size - pad - r);
+        ctx.quadraticCurveTo(size - pad, size - pad, size - pad - r, size - pad);
+        ctx.lineTo(pad + r, size - pad);
+        ctx.quadraticCurveTo(pad, size - pad, pad, size - pad - r);
+        ctx.lineTo(pad, pad + r);
+        ctx.quadraticCurveTo(pad, pad, pad + r, pad);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 14;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(58, 92);
+        ctx.lineTo(82, 116);
+        ctx.lineTo(126, 66);
+        ctx.stroke();
+
+        const pngUrl = c.toDataURL('image/png');
+        const link = document.getElementById('apple-touch-icon-link');
+        if (link) link.href = pngUrl;
+      } catch (e) {
+        console.warn('Falha ao gerar PNG para iOS:', e);
+      }
+    })();
+  </script>
 
   <style>
-    /* Tema Dark AMOLED preto puro (#000000) com destaques em verde esmeralda (#34d399) */
-    body {
-      font-family: 'Inter', sans-serif;
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
       background-color: #000000;
-      color: #f4f4f5;
-      color-scheme: dark;
-      overflow-x: hidden;
+      color: #ffffff;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100dvh;
     }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #000000; }
+    ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 6px; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-    /* Barra de rolagem discreta */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
+    .safe-bottom-nav {
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
     }
-    ::-webkit-scrollbar-track {
-      background: #000000;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #27272a;
-      border-radius: 6px;
-    }
-
-    /* Oculta barra de rolagem horizontal mantendo o gesto de deslizar */
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
+    .safe-main-pad {
+      padding-bottom: calc(6.2rem + env(safe-area-inset-bottom));
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col bg-black text-zinc-100 selection:bg-emerald-400 selection:text-black pb-[env(safe-area-inset-bottom)]">
+<body class="bg-black text-white antialiased">
+  <div id="app" class="max-w-md mx-auto min-h-[100dvh] flex flex-col px-4 pt-4 safe-main-pad">
 
-  <!-- CABEÇALHO FIXO COM SAFE-AREA -->
-  <header class="bg-black/95 backdrop-blur-md sticky top-0 z-30 border-b border-zinc-900 pt-[env(safe-area-inset-top)]">
-    <!-- Cabeçalho da aba Revezamento -->
-    <div id="headerRevezamento" class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-10 h-10 rounded-full bg-emerald-400/15 border border-emerald-400/40 flex items-center justify-center text-lg font-extrabold text-[#34d399] shrink-0">
-          ✓
-        </div>
-        <div class="min-w-0">
-          <h1 class="font-bold text-base sm:text-lg leading-tight text-white truncate">
-            Revezamento <span class="text-[#34d399]">Diário</span>
-          </h1>
-          <p id="headerSubtitle" class="text-[11px] text-zinc-400 truncate">Gabriel • Aimy • Hitomi</p>
-        </div>
-      </div>
-
-      <span id="syncBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-zinc-900 text-amber-300 border border-amber-500/30 shrink-0 whitespace-nowrap">
-        Conectando...
-      </span>
-    </div>
-
-    <!-- Cabeçalho da aba Histórico -->
-    <div id="headerHistorico" class="hidden max-w-3xl mx-auto px-4 py-3 flex flex-col items-start gap-2">
-      <h1 class="font-bold text-xl sm:text-2xl leading-tight text-white">Histórico de Conclusões</h1>
-      <span id="syncBadgeHistory" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-zinc-900 text-amber-300 border border-amber-500/30 shrink-0 whitespace-nowrap">
-        Conectando...
-      </span>
-    </div>
-  </header>
-
-  <!-- NOTIFICAÇÕES FLUTUANTES (TOASTS) -->
-  <div id="toastBox" class="fixed bottom-24 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
-
-  <!-- CONTEÚDO PRINCIPAL -->
-  <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-5 pb-[calc(6.5rem+env(safe-area-inset-bottom))] space-y-5">
-
-    <!-- ========================================================= -->
-    <!-- ABA 1: REVEZAMENTO                                        -->
-    <!-- ========================================================= -->
-    <div id="viewRevezamento" class="space-y-5">
-      <!-- Card Próximo da Vez -->
-      <section class="bg-[#0a0a0a] rounded-2xl border border-zinc-800/90 p-5 space-y-4">
-        <div class="flex items-start justify-between gap-3">
-          <div class="min-w-0">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">PRÓXIMO DA VEZ</p>
-            <h2 id="nextPersonName" class="text-2xl sm:text-3xl font-extrabold text-[#34d399] mt-1 truncate">Gabriel</h2>
-            <p id="taskNameDisplay" class="text-xs sm:text-sm text-zinc-400 mt-1">Reabastecer água</p>
+    <!-- ABA: REVEZAMENTO -->
+    <section id="tab-revezamento" class="flex-1 flex flex-col gap-4">
+      <!-- Cabeçalho -->
+      <header class="flex items-center justify-between gap-3 pt-1">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-11 h-11 rounded-full bg-emerald-950/80 border border-emerald-500/40 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
           </div>
-          <button type="button" id="btnOpenConfig" class="bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-800 text-xs font-bold px-3 py-2 rounded-xl cursor-pointer transition shrink-0">
-            ⚙️ Config
+          <div class="min-w-0">
+            <h1 class="text-lg font-bold leading-tight truncate">
+              Revezamento <span class="text-emerald-400">Diário</span>
+            </h1>
+            <p class="text-xs text-zinc-400 truncate">Gabriel • Aimy • Hitomi</p>
+          </div>
+        </div>
+        <span id="status-badge-1" class="text-[11px] font-medium px-2.5 py-1 rounded-full border border-emerald-500/30 bg-emerald-950/60 text-emerald-400 whitespace-nowrap shrink-0">
+          Conectando...
+        </span>
+      </header>
+
+      <!-- Card Principal -->
+      <div class="rounded-2xl border border-zinc-800/90 bg-zinc-950/90 p-5 flex flex-col gap-4">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <p class="text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">Próximo da vez</p>
+            <h2 id="next-person-name" class="text-3xl font-extrabold text-emerald-400 leading-tight mt-0.5">Gabriel</h2>
+            <p id="task-name-display" class="text-sm text-zinc-300 mt-1">Reabastecer água</p>
+          </div>
+          <button id="btn-open-config" type="button" class="px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700/80 text-xs font-medium text-zinc-200 hover:bg-zinc-800 active:scale-95 transition">
+            ⚙ Config
           </button>
         </div>
 
-        <!-- Botões de conclusão -->
-        <div id="quickCheckButtons" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-3 border-t border-zinc-900"></div>
-      </section>
-
-      <!-- Grade Contagem do Mês Atual -->
-      <section class="space-y-2">
-        <div class="flex items-center justify-between px-1">
-          <h3 id="currentMonthResetTitle" class="text-xs font-bold uppercase tracking-wider text-zinc-400">CONTAGEM DO MÊS</h3>
-          <span id="monthTotalBadge" class="text-xs font-semibold text-[#34d399]">0 no mês</span>
+        <div id="person-buttons" class="flex flex-col gap-2.5 mt-1">
+          <!-- Botões renderizados via JS -->
         </div>
-        <div id="statsGrid" class="grid grid-cols-3 gap-3"></div>
-        <p id="cycleStatusInfo" class="text-[11px] text-zinc-500 px-1">
-          Reset automático ativo na virada do mês (YYYY-MM).
-        </p>
-      </section>
+      </div>
 
-      <!-- Bloco Zerar mês / revezamento -->
-      <section class="bg-[#0a0a0a] rounded-2xl border border-zinc-800/90 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <!-- Contagem Mensal (Zera na virada do mês ou no botão manual) -->
+      <div class="flex flex-col gap-2.5">
+        <div class="flex items-center justify-between px-0.5">
+          <h3 id="monthly-label" class="text-[11px] uppercase tracking-wider font-semibold text-zinc-400">
+            CONTAGEM DE DEZEMBRO
+          </h3>
+          <span id="monthly-total-badge" class="text-xs font-semibold text-emerald-400">0 no mês</span>
+        </div>
+
+        <div id="monthly-cards" class="grid grid-cols-3 gap-2.5">
+          <!-- Cards renderizados via JS -->
+        </div>
+      </div>
+
+      <!-- Card de Reset Manual (Contingência) -->
+      <div class="rounded-2xl border border-zinc-800/90 bg-zinc-950/90 p-4 flex flex-col gap-3">
         <div>
           <h3 class="text-sm font-bold text-white">Zerar mês / revezamento</h3>
-          <p class="text-xs text-zinc-400 mt-0.5">Zera apenas a contagem do mês atual na aba Revezamento, sem apagar o histórico de datas/horas nem o acumulado anual.</p>
+          <p class="text-xs text-zinc-400 mt-0.5">
+            Limpa apenas a contagem mensal da aba Revezamento. O histórico detalhado e o acumulado anual nunca são apagados.
+          </p>
         </div>
-        <button type="button" id="btnOpenReset" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/35 cursor-pointer transition shrink-0">
+        <button id="btn-open-reset" type="button" class="w-full py-2.5 rounded-xl bg-red-950/60 border border-red-800/60 text-red-200 text-sm font-semibold hover:bg-red-900/60 active:scale-[0.99] transition">
           Zerar mês / revezamento
         </button>
-      </section>
-    </div>
+      </div>
+    </section>
 
-    <!-- ========================================================= -->
-    <!-- ABA 2: HISTÓRICO                                          -->
-    <!-- ========================================================= -->
-    <div id="viewHistorico" class="hidden space-y-5">
-      <!-- Pílulas de meses em ordem normal (Janeiro a Dezembro) -->
-      <div id="monthPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
-
-      <!-- Contador ANUAL acumulado -->
-      <section class="space-y-2">
-        <div class="flex items-center justify-between gap-2 px-1">
-          <h3 id="annualStatsLabel" class="text-xs font-bold uppercase tracking-wider text-zinc-400">ACUMULADO ANUAL</h3>
-          <span id="annualTotalBadge" class="text-xs font-semibold text-[#34d399] shrink-0">0 no ano</span>
+    <!-- ABA: HISTÓRICO -->
+    <section id="tab-historico" class="hidden flex-1 flex flex-col gap-4">
+      <header class="flex flex-col gap-2 pt-1">
+        <h1 class="text-2xl font-bold tracking-tight">Histórico de Conclusões</h1>
+        <div>
+          <span id="status-badge-2" class="inline-block text-[11px] font-medium px-2.5 py-1 rounded-full border border-emerald-500/30 bg-emerald-950/60 text-emerald-400">
+            Conectando...
+          </span>
         </div>
-        <div id="historyStatsGrid" class="grid grid-cols-3 gap-3"></div>
-      </section>
+      </header>
 
-      <!-- Lista filtrada pelo mês selecionado -->
-      <section class="bg-[#0a0a0a] rounded-2xl border border-zinc-800/90 overflow-hidden">
-        <div class="px-4 py-3.5 border-b border-zinc-900 flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2 min-w-0">
-            <svg class="w-4 h-4 text-zinc-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <!-- Pílulas de Meses (Janeiro a Dezembro) -->
+      <div id="month-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+        <!-- Pílulas renderizadas via JS -->
+      </div>
+
+      <!-- Acumulado Anual (NÃO ZERA ao limpar o mês) -->
+      <div class="flex flex-col gap-2.5">
+        <div class="flex items-center justify-between gap-2 px-0.5">
+          <h3 id="annual-label" class="text-[11px] uppercase tracking-wider font-semibold text-zinc-400">
+            ACUMULADO ANUAL 2026 (NÃO ZERA AO LIMPAR O MÊS)
+          </h3>
+          <span id="annual-total-badge" class="text-xs font-semibold text-emerald-400 whitespace-nowrap">0 no ano</span>
+        </div>
+
+        <div id="annual-cards" class="grid grid-cols-3 gap-2.5">
+          <!-- Cards anuais renderizados via JS -->
+        </div>
+      </div>
+
+      <!-- Lista Detalhada do Mês Selecionado -->
+      <div class="rounded-2xl border border-zinc-800/90 bg-zinc-950/90 overflow-hidden flex flex-col">
+        <div class="flex items-center justify-between px-4 py-3.5 border-b border-zinc-800/80">
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-zinc-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
             </svg>
-            <h3 id="historyCardTitle" class="font-bold text-sm sm:text-base text-zinc-100 truncate">Histórico</h3>
+            <h3 id="history-month-title" class="text-sm font-bold text-white">Histórico de Dezembro</h3>
           </div>
-          <span id="totalLogsCount" class="text-xs font-medium text-zinc-400 shrink-0">0 registro(s)</span>
+          <span id="history-count-badge" class="text-xs text-zinc-400">0 registro(s)</span>
         </div>
-        <div id="historyList" class="divide-y divide-zinc-900 max-h-[55vh] overflow-y-auto overscroll-contain"></div>
-      </section>
-    </div>
 
-  </main>
+        <div id="history-list" class="p-4 flex flex-col gap-2.5 max-h-[48dvh] overflow-y-auto">
+          <!-- Itens renderizados via JS -->
+        </div>
+      </div>
+    </section>
+  </div>
 
-  <!-- BARRA DE NAVEGAÇÃO INFERIOR FIXA -->
-  <nav class="fixed bottom-0 inset-x-0 z-40 bg-[#0a0a0a]/95 backdrop-blur-md border-t border-zinc-900 pb-[env(safe-area-inset-bottom)]">
-    <div class="max-w-3xl mx-auto grid grid-cols-2">
-      <button type="button" id="navBtnRevezamento" class="flex flex-col items-center justify-center gap-1 py-3 text-[#34d399] transition cursor-pointer">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+  <!-- Barra de Navegação Inferior Fixa -->
+  <nav class="fixed bottom-0 left-0 right-0 bg-black/95 backdrop-blur border-t border-zinc-900 safe-bottom-nav z-40">
+    <div class="max-w-md mx-auto grid grid-cols-2 px-4 pt-2.5">
+      <button id="nav-revezamento" type="button" class="flex flex-col items-center gap-1 text-emerald-400 font-semibold transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
         </svg>
-        <span class="text-[11px] font-bold">Revezamento</span>
+        <span class="text-[11px]">Revezamento</span>
       </button>
 
-      <button type="button" id="navBtnHistorico" class="flex flex-col items-center justify-center gap-1 py-3 text-zinc-500 hover:text-zinc-300 transition cursor-pointer">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <button id="nav-historico" type="button" class="flex flex-col items-center gap-1 text-zinc-400 font-medium transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
         </svg>
-        <span class="text-[11px] font-bold">Histórico</span>
+        <span class="text-[11px]">Histórico</span>
       </button>
     </div>
   </nav>
 
-  <!-- MODAL DE CONFIGURAÇÕES -->
-  <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-    <div class="bg-[#111111] rounded-2xl max-w-md w-full max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl border border-zinc-800">
-      <div class="px-5 py-4 bg-black border-b border-zinc-900 flex items-center justify-between shrink-0">
-        <h3 class="font-bold text-base text-white">Configurações</h3>
-        <button type="button" id="btnCloseConfigX" class="text-zinc-400 hover:text-white text-xl font-bold leading-none cursor-pointer">&times;</button>
+  <!-- Modal: Configurações -->
+  <div id="modal-config" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-2xl border border-zinc-800 bg-zinc-950 p-5 max-h-[90dvh] overflow-y-auto flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Configurações</h3>
+        <button id="btn-close-config" type="button" class="text-zinc-400 hover:text-white text-xl leading-none px-1">&times;</button>
       </div>
-
-      <div class="p-5 space-y-4 flex-1 overflow-y-auto overscroll-contain">
-        <div>
-          <label for="inputTaskName" class="block text-xs font-bold text-zinc-400 mb-1">Nome da Tarefa</label>
-          <input type="text" id="inputTaskName" class="w-full bg-black border border-zinc-800 text-zinc-100 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-400" placeholder="Reabastecer água" />
-        </div>
-
-        <div>
-          <label for="inputPeople" class="block text-xs font-bold text-zinc-400 mb-1">Ordem do Revezamento (um nome por linha)</label>
-          <textarea id="inputPeople" rows="4" class="w-full bg-black border border-zinc-800 text-zinc-100 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-400"></textarea>
-        </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="input-task-name" class="text-xs font-medium text-zinc-300">Nome da tarefa</label>
+        <input id="input-task-name" type="text" placeholder="Reabastecer água" class="w-full px-3 py-2.5 rounded-xl bg-black border border-zinc-700 text-sm text-white focus:outline-none focus:border-emerald-400" />
       </div>
-
-      <div class="px-5 py-3.5 bg-black border-t border-zinc-900 flex items-center justify-end gap-2 shrink-0">
-        <button type="button" id="btnCancelConfig" class="px-4 py-2 rounded-xl text-xs font-bold text-zinc-400 hover:bg-zinc-900 cursor-pointer transition">Cancelar</button>
-        <button type="button" id="btnSaveConfig" class="px-5 py-2 rounded-xl text-xs font-extrabold bg-[#34d399] hover:bg-emerald-300 text-black cursor-pointer transition">Salvar</button>
+      <div class="flex gap-2 justify-end pt-1">
+        <button id="btn-cancel-config" type="button" class="px-4 py-2 rounded-xl border border-zinc-700 text-xs font-medium text-zinc-300 hover:bg-zinc-900">Cancelar</button>
+        <button id="btn-save-config" type="button" class="px-4 py-2 rounded-xl bg-emerald-500 text-black text-xs font-bold hover:bg-emerald-400">Salvar</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL DE CONFIRMAÇÃO PARA ZERAR O MÊS -->
-  <div id="resetMonthModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-    <div class="bg-[#111111] rounded-2xl max-w-sm w-full max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl border border-zinc-800">
-      <div class="px-5 py-4 bg-black border-b border-zinc-900 flex items-center justify-between shrink-0">
-        <h3 class="font-bold text-base text-white">Zerar mês / revezamento</h3>
-        <button type="button" id="btnCloseResetX" class="text-zinc-400 hover:text-white text-xl font-bold leading-none cursor-pointer">&times;</button>
-      </div>
-      <div class="p-5 space-y-2 flex-1 overflow-y-auto overscroll-contain">
-        <p id="resetMonthConfirmText" class="text-sm text-zinc-200 leading-relaxed">
-          Deseja zerar apenas a contagem do mês atual?
-        </p>
-        <p class="text-xs text-zinc-400">
-          Os registros detalhados (nome, data e hora) e o contador anual na aba Histórico continuarão intactos.
-        </p>
-      </div>
-      <div class="px-5 py-3.5 bg-black border-t border-zinc-900 flex items-center justify-end gap-2 shrink-0">
-        <button type="button" id="btnCancelReset" class="px-4 py-2 rounded-xl text-xs font-bold text-zinc-400 hover:bg-zinc-900 cursor-pointer transition">Cancelar</button>
-        <button type="button" id="btnConfirmReset" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-rose-500 hover:bg-rose-400 text-white cursor-pointer transition">Confirmar</button>
+  <!-- Modal: Confirmar Reset do Mês -->
+  <div id="modal-reset" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-2xl border border-zinc-800 bg-zinc-950 p-5 max-h-[90dvh] overflow-y-auto flex flex-col gap-4">
+      <h3 class="text-base font-bold text-white">Zerar contagem do mês?</h3>
+      <p class="text-sm text-zinc-300 leading-relaxed">
+        Isso vai zerar <strong>apenas</strong> o contador da aba <strong>Revezamento</strong>. O histórico detalhado (com data, hora e nome) e o acumulado anual continuarão salvos normalmente.
+      </p>
+      <div class="flex gap-2 justify-end pt-1">
+        <button id="btn-cancel-reset" type="button" class="px-4 py-2 rounded-xl border border-zinc-700 text-xs font-medium text-zinc-300 hover:bg-zinc-900">Cancelar</button>
+        <button id="btn-confirm-reset" type="button" class="px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-bold hover:bg-red-500">Sim, zerar mês</button>
       </div>
     </div>
   </div>
 
-  <!-- SCRIPT PRINCIPAL -->
+  <!-- Toast de Notificação -->
+  <div id="toast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-full bg-emerald-500 text-black text-xs font-bold shadow-lg whitespace-nowrap"></div>
+
+  <!-- Registro do Service Worker (Necessário para instalar no Android) -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+
+  <!-- Lógica Principal + Firebase Realtime Database -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, onValue, set, push, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import {
+      getDatabase,
+      ref,
+      onValue,
+      set,
+      push,
+      remove,
+      runTransaction,
+      get
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-    const DEFAULT_DB_URL = "https://revezamento-a6083-default-rtdb.firebaseio.com";
-    const LOCAL_KEY = "revezamento_pwa_state_v4";
-
-    const MONTH_NAMES = [
+    const PEOPLE = ["Gabriel", "Aimy", "Hitomi"];
+    const MONTHS = [
       "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
       "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
     ];
 
-    function getCycleKey(dateOrTs = Date.now()) {
-      const d = new Date(dateOrTs);
-      const safe = Number.isNaN(d.getTime()) ? new Date() : d;
-      const year = safe.getFullYear();
-      const month = String(safe.getMonth() + 1).padStart(2, "0");
-      return `${year}-${month}`;
-    }
-
-    function createEmptyCounts(people) {
-      const map = {};
-      (people || []).forEach((name) => {
-        map[name] = 0;
-      });
-      return map;
-    }
-
-    // Estado central estritamente separado
-    const state = {
-      config: {
-        taskName: "Reabastecer água",
-        people: ["Gabriel", "Aimy", "Hitomi"]
-      },
-      monthlyCounts: { Gabriel: 0, Aimy: 0, Hitomi: 0 },
-      annualCounts: { Gabriel: 0, Aimy: 0, Hitomi: 0 },
-      cycleMeta: {
-        cycleKey: getCycleKey(),
-        lastPerson: ""
-      },
-      logs: [],
-      activeTab: "revezamento",
-      selectedMonth: new Date().getMonth()
+    const firebaseConfig = {
+      databaseURL: "https://revezamento-a6083-default-rtdb.firebaseio.com/"
     };
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyB1bQAUj4gaF8a0errtpHJl6Ja2Nok0ZIk",
-      authDomain: "revezamento-a6083.firebaseapp.com",
-      databaseURL: DEFAULT_DB_URL,
-      projectId: "revezamento-a6083",
-      storageBucket: "revezamento-a6083.firebasestorage.app",
-      messagingSenderId: "649511434207",
-      appId: "1:649511434207:web:9f8fb0c3735fa2553af66a"
+    const LS_KEY = "revezamento_pwa_state_v3";
+
+    function getCurrentCycleKey(date = new Date()) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      return `${y}-${m}`;
+    }
+
+    function getEmptyCounts() {
+      return { Gabriel: 0, Aimy: 0, Hitomi: 0 };
+    }
+
+    let state = {
+      taskName: "Reabastecer água",
+      monthlyCounts: getEmptyCounts(),
+      annualCounts: getEmptyCounts(),
+      cycleMeta: {
+        cycleKey: getCurrentCycleKey(),
+        lastPerson: null
+      },
+      logs: {},
+      selectedMonthIndex: new Date().getMonth(),
+      activeTab: "revezamento",
+      online: false
     };
 
     let db = null;
-    try {
-      const app = initializeApp(firebaseConfig);
-      db = getDatabase(app);
-    } catch (e) {
-      console.warn("Firebase indisponível, operando em Modo Local:", e);
-    }
-
-    let isCheckingCycle = false;
-
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    function showToast(msg, isError = false) {
-      const box = document.getElementById("toastBox");
-      if (!box) return;
-      const el = document.createElement("div");
-      el.className = isError
-        ? "bg-rose-950 text-rose-200 border border-rose-500/50 px-4 py-2.5 rounded-xl shadow-xl text-xs font-bold transition-opacity"
-        : "bg-[#111111] text-[#34d399] border border-emerald-400/40 px-4 py-2.5 rounded-xl shadow-xl text-xs font-bold transition-opacity";
-      el.textContent = msg;
-      box.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = "0";
-        setTimeout(() => el.remove(), 250);
-      }, 2800);
-    }
-
-    function setSyncStatus(text, ok = false) {
-      const cls = ok
-        ? "text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-[#34d399] border border-emerald-400/35 shrink-0 whitespace-nowrap"
-        : "text-[11px] font-bold px-2.5 py-1 rounded-full bg-zinc-900 text-amber-300 border border-amber-500/30 shrink-0 whitespace-nowrap";
-
-      ["syncBadge", "syncBadgeHistory"].forEach((id) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.textContent = text;
-        el.className = cls;
-      });
-    }
-
-    function normalizeCounts(rawMap) {
-      const result = createEmptyCounts(state.config.people);
-      if (rawMap && typeof rawMap === "object") {
-        Object.keys(rawMap).forEach((name) => {
-          result[name] = Math.max(0, Number(rawMap[name] || 0));
-        });
-      }
-      return result;
-    }
+    let isHandlingRollover = false;
 
     function loadLocal() {
       try {
-        const raw = localStorage.getItem(LOCAL_KEY);
+        const raw = localStorage.getItem(LS_KEY);
         if (!raw) return;
         const parsed = JSON.parse(raw);
-        if (parsed.config && Array.isArray(parsed.config.people) && parsed.config.people.length) {
-          state.config.people = parsed.config.people;
-        }
-        if (parsed.config && parsed.config.taskName) {
-          state.config.taskName = parsed.config.taskName;
-        }
-        if (parsed.monthlyCounts && typeof parsed.monthlyCounts === "object") {
-          state.monthlyCounts = normalizeCounts(parsed.monthlyCounts);
-        }
-        if (parsed.annualCounts && typeof parsed.annualCounts === "object") {
-          state.annualCounts = normalizeCounts(parsed.annualCounts);
-        }
-        if (parsed.cycleMeta && typeof parsed.cycleMeta === "object") {
-          state.cycleMeta.cycleKey = parsed.cycleMeta.cycleKey || getCycleKey();
-          state.cycleMeta.lastPerson = parsed.cycleMeta.lastPerson || "";
-        }
-        if (Array.isArray(parsed.logs)) {
-          state.logs = parsed.logs;
-        }
+        if (parsed.taskName) state.taskName = parsed.taskName;
+        if (parsed.monthlyCounts) state.monthlyCounts = { ...getEmptyCounts(), ...parsed.monthlyCounts };
+        if (parsed.annualCounts) state.annualCounts = { ...getEmptyCounts(), ...parsed.annualCounts };
+        if (parsed.cycleMeta) state.cycleMeta = { ...state.cycleMeta, ...parsed.cycleMeta };
+        if (parsed.logs) state.logs = parsed.logs;
       } catch (e) {
-        console.warn("Erro ao carregar localStorage:", e);
+        console.warn("Erro ao ler localStorage:", e);
       }
     }
 
     function saveLocal() {
       try {
-        localStorage.setItem(LOCAL_KEY, JSON.stringify({
-          config: state.config,
+        localStorage.setItem(LS_KEY, JSON.stringify({
+          taskName: state.taskName,
           monthlyCounts: state.monthlyCounts,
           annualCounts: state.annualCounts,
           cycleMeta: state.cycleMeta,
@@ -390,475 +362,396 @@
       }
     }
 
-    function getLogMonthIndex(log) {
-      if (log.monthKey && /^\d{4}-\d{2}$/.test(log.monthKey)) {
-        const m = parseInt(log.monthKey.split("-")[1], 10);
-        if (!Number.isNaN(m) && m >= 1 && m <= 12) return m - 1;
-      }
-      if (log.timestamp) {
-        const d = new Date(log.timestamp);
-        if (!Number.isNaN(d.getTime())) return d.getMonth();
-      }
-      if (log.dateStr && log.dateStr.includes("/")) {
-        const m = parseInt(log.dateStr.split("/")[1], 10);
-        if (!Number.isNaN(m) && m >= 1 && m <= 12) return m - 1;
-      }
-      return -1;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        el.classList.add("hidden");
+      }, 2200);
+    }
+
+    function setOnlineBadge(online) {
+      state.online = online;
+      const text = online ? "Online • Sincronizado" : "Offline • Local";
+      ["status-badge-1", "status-badge-2"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = text;
+        if (online) {
+          el.className = "text-[11px] font-medium px-2.5 py-1 rounded-full border border-emerald-500/30 bg-emerald-950/60 text-emerald-400 whitespace-nowrap shrink-0";
+        } else {
+          el.className = "text-[11px] font-medium px-2.5 py-1 rounded-full border border-amber-500/30 bg-amber-950/60 text-amber-300 whitespace-nowrap shrink-0";
+        }
+      });
     }
 
     function getNextPerson() {
-      const people = state.config.people;
-      if (!people.length) return "-";
-      const last = state.cycleMeta.lastPerson;
-      if (!last) return people[0];
-      const idx = people.indexOf(last);
-      if (idx === -1) return people[0];
-      return people[(idx + 1) % people.length];
+      const last = state.cycleMeta?.lastPerson;
+      if (!last) return PEOPLE[0];
+      const idx = PEOPLE.indexOf(last);
+      if (idx === -1) return PEOPLE[0];
+      return PEOPLE[(idx + 1) % PEOPLE.length];
     }
 
-    // Reset automático na virada do mês: zera SOMENTE monthlyCounts e lastPerson
-    async function checkMonthlyRollover(remoteCycleKey = null) {
-      if (isCheckingCycle) return;
-      isCheckingCycle = true;
-
-      try {
-        const currentCycle = getCycleKey();
-        const storedCycle = remoteCycleKey || state.cycleMeta.cycleKey;
-
-        if (!storedCycle) {
-          state.cycleMeta.cycleKey = currentCycle;
-          saveLocal();
-          if (db) {
-            try {
-              await set(ref(db, "revezamento/cycleMeta"), state.cycleMeta);
-            } catch (e) {
-              console.warn("Falha ao inicializar cycleMeta:", e);
-            }
-          }
-          return;
-        }
-
-        if (storedCycle === currentCycle) {
-          state.cycleMeta.cycleKey = currentCycle;
-          return;
-        }
-
-        // Mudou o mês! Zera SOMENTE monthlyCounts e cycleMeta.lastPerson
-        const zeroed = createEmptyCounts(state.config.people);
-        state.monthlyCounts = zeroed;
-        state.cycleMeta = { cycleKey: currentCycle, lastPerson: "" };
-        state.selectedMonth = new Date().getMonth();
-        saveLocal();
-
-        if (db) {
-          try {
-            await set(ref(db, "revezamento/monthlyCounts"), zeroed);
-            await set(ref(db, "revezamento/cycleMeta"), state.cycleMeta);
-          } catch (e) {
-            console.warn("Falha ao gravar rollover no Firebase:", e);
-          }
-        }
-
-        render();
-        showToast(`Novo mês (${MONTH_NAMES[new Date().getMonth()]})! Contagem mensal zerada automaticamente.`);
-      } finally {
-        isCheckingCycle = false;
-      }
-    }
-
-    function switchTab(tab) {
-      state.activeTab = tab;
-      const isRev = tab === "revezamento";
-
-      document.getElementById("headerRevezamento").classList.toggle("hidden", !isRev);
-      document.getElementById("headerHistorico").classList.toggle("hidden", isRev);
-      document.getElementById("viewRevezamento").classList.toggle("hidden", !isRev);
-      document.getElementById("viewHistorico").classList.toggle("hidden", isRev);
-
-      const btnRev = document.getElementById("navBtnRevezamento");
-      const btnHist = document.getElementById("navBtnHistorico");
-
-      if (isRev) {
-        btnRev.className = "flex flex-col items-center justify-center gap-1 py-3 text-[#34d399] transition cursor-pointer";
-        btnHist.className = "flex flex-col items-center justify-center gap-1 py-3 text-zinc-500 hover:text-zinc-300 transition cursor-pointer";
-      } else {
-        btnRev.className = "flex flex-col items-center justify-center gap-1 py-3 text-zinc-500 hover:text-zinc-300 transition cursor-pointer";
-        btnHist.className = "flex flex-col items-center justify-center gap-1 py-3 text-[#34d399] transition cursor-pointer";
-      }
-
-      render();
+    function formatDateTime(ts) {
+      const d = new Date(ts);
+      const day = String(d.getDate()).padStart(2, "0");
+      const mon = String(d.getMonth() + 1).padStart(2, "0");
+      const year = d.getFullYear();
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mm = String(d.getMinutes()).padStart(2, "0");
+      return `${day}/${mon}/${year} às ${hh}:${mm}`;
     }
 
     function render() {
       const now = new Date();
-      const currentMonthIdx = now.getMonth();
+      const currentMonthName = MONTHS[now.getMonth()];
       const currentYear = now.getFullYear();
-      const currentCycle = getCycleKey(now);
-      const people = state.config.people;
+
+      // Abas
+      const tabRev = document.getElementById("tab-revezamento");
+      const tabHis = document.getElementById("tab-historico");
+      const navRev = document.getElementById("nav-revezamento");
+      const navHis = document.getElementById("nav-historico");
+
+      if (state.activeTab === "revezamento") {
+        tabRev.classList.remove("hidden");
+        tabHis.classList.add("hidden");
+        navRev.className = "flex flex-col items-center gap-1 text-emerald-400 font-semibold transition";
+        navHis.className = "flex flex-col items-center gap-1 text-zinc-400 font-medium transition";
+      } else {
+        tabRev.classList.add("hidden");
+        tabHis.classList.remove("hidden");
+        navRev.className = "flex flex-col items-center gap-1 text-zinc-400 font-medium transition";
+        navHis.className = "flex flex-col items-center gap-1 text-emerald-400 font-semibold transition";
+      }
+
+      // Próximo da vez e nome da tarefa
       const nextPerson = getNextPerson();
+      document.getElementById("next-person-name").textContent = nextPerson;
+      document.getElementById("task-name-display").textContent = state.taskName;
 
-      // Cabeçalho e Card Próximo da Vez
-      document.getElementById("headerSubtitle").textContent = people.join(" • ");
-      document.getElementById("nextPersonName").textContent = nextPerson;
-      document.getElementById("taskNameDisplay").textContent = state.config.taskName;
-      document.getElementById("currentMonthResetTitle").textContent = `CONTAGEM DE ${MONTH_NAMES[currentMonthIdx].toUpperCase()}`;
-      document.getElementById("cycleStatusInfo").textContent = `Reset automático ativo na virada do mês (${currentCycle}).`;
-
-      // Botões de ação dos 3 membros
-      const btnsEl = document.getElementById("quickCheckButtons");
-      btnsEl.innerHTML = "";
-      people.forEach((person) => {
-        const isNext = person === nextPerson;
+      // Botões dos 3 nomes
+      const btnContainer = document.getElementById("person-buttons");
+      btnContainer.innerHTML = "";
+      PEOPLE.forEach((person) => {
+        const isTurn = person === nextPerson;
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = isNext
-          ? "py-3.5 px-4 rounded-xl bg-[#10b981] hover:bg-[#34d399] text-black font-extrabold text-sm shadow-lg shadow-emerald-500/20 cursor-pointer transition"
-          : "py-3.5 px-4 rounded-xl bg-[#111111] hover:bg-zinc-900 text-zinc-200 border border-zinc-800 font-bold text-sm cursor-pointer transition";
-        btn.textContent = isNext ? `✓ ${person} (Vez)` : `✓ ${person}`;
-        btn.addEventListener("click", () => markDone(person));
-        btnsEl.appendChild(btn);
+        btn.className = isTurn
+          ? "w-full py-3.5 rounded-xl bg-emerald-500 text-black font-bold text-sm hover:bg-emerald-400 active:scale-[0.98] transition"
+          : "w-full py-3.5 rounded-xl bg-zinc-900 border border-zinc-700/80 text-white font-semibold text-sm hover:bg-zinc-800 active:scale-[0.98] transition";
+        btn.textContent = isTurn ? `✓ ${person} (Vez)` : `✓ ${person}`;
+        btn.addEventListener("click", () => completeTask(person));
+        btnContainer.appendChild(btn);
       });
 
-      // Cards de contagem mensal (aba Revezamento)
-      const monthCounts = normalizeCounts(state.monthlyCounts);
-      let monthTotal = 0;
-      const statsEl = document.getElementById("statsGrid");
-      statsEl.innerHTML = "";
-      people.forEach((person) => {
-        const count = Number(monthCounts[person] || 0);
-        monthTotal += count;
+      // Contagem Mensal (aba Revezamento)
+      document.getElementById("monthly-label").textContent = `CONTAGEM DE ${currentMonthName.toUpperCase()}`;
+      const monthlyTotal = PEOPLE.reduce((sum, p) => sum + (Number(state.monthlyCounts[p]) || 0), 0);
+      document.getElementById("monthly-total-badge").textContent = `${monthlyTotal} no mês`;
+
+      const monthlyCards = document.getElementById("monthly-cards");
+      monthlyCards.innerHTML = "";
+      PEOPLE.forEach((p) => {
+        const count = Number(state.monthlyCounts[p]) || 0;
         const card = document.createElement("div");
-        card.className = "bg-[#0a0a0a] rounded-2xl border border-zinc-800/90 p-3.5 text-center";
+        card.className = "rounded-2xl border border-zinc-800/90 bg-zinc-950/90 p-3 text-center flex flex-col items-center justify-center";
         card.innerHTML = `
-          <p class="text-xs font-bold text-zinc-400 truncate">${escapeHtml(person)}</p>
-          <p class="text-2xl font-extrabold text-white mt-0.5">${count}</p>
-          <p class="text-[10px] text-zinc-500 mt-0.5">em ${MONTH_NAMES[currentMonthIdx]}</p>
+          <span class="text-xs text-zinc-400 font-medium">${p}</span>
+          <span class="text-2xl font-extrabold text-white mt-0.5">${count}</span>
+          <span class="text-[10px] text-zinc-500 mt-0.5">em ${currentMonthName}</span>
         `;
-        statsEl.appendChild(card);
+        monthlyCards.appendChild(card);
       });
-      document.getElementById("monthTotalBadge").textContent = `${monthTotal} no mês`;
 
-      // Pílulas de meses (Janeiro a Dezembro)
-      const pillsEl = document.getElementById("monthPills");
+      // Pílulas de meses (Janeiro -> Dezembro)
+      const pillsEl = document.getElementById("month-pills");
       pillsEl.innerHTML = "";
-      MONTH_NAMES.forEach((mName, idx) => {
-        const isSelected = idx === state.selectedMonth;
-        const pill = document.createElement("button");
-        pill.type = "button";
-        pill.className = isSelected
-          ? "px-4 py-1.5 rounded-full text-xs font-bold bg-emerald-400/20 text-[#34d399] border border-emerald-400/50 shrink-0 cursor-pointer transition"
-          : "px-4 py-1.5 rounded-full text-xs font-bold bg-[#0a0a0a] text-zinc-400 border border-zinc-800 hover:border-zinc-700 hover:text-zinc-200 shrink-0 cursor-pointer transition";
-        pill.textContent = mName;
-        pill.addEventListener("click", () => {
-          state.selectedMonth = idx;
+      MONTHS.forEach((mName, idx) => {
+        const selected = idx === state.selectedMonthIndex;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = selected
+          ? "px-3.5 py-1.5 rounded-full text-xs font-semibold border border-emerald-500/60 bg-emerald-950/80 text-emerald-300 whitespace-nowrap shrink-0"
+          : "px-3.5 py-1.5 rounded-full text-xs font-medium border border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-zinc-200 whitespace-nowrap shrink-0";
+        btn.textContent = mName;
+        btn.addEventListener("click", () => {
+          state.selectedMonthIndex = idx;
           render();
         });
-        pillsEl.appendChild(pill);
+        pillsEl.appendChild(btn);
       });
 
-      // Cards de acumulado anual (aba Histórico)
-      const annualCounts = normalizeCounts(state.annualCounts);
-      let annualTotal = 0;
-      const histStatsEl = document.getElementById("historyStatsGrid");
-      histStatsEl.innerHTML = "";
-      people.forEach((person) => {
-        const count = Number(annualCounts[person] || 0);
-        annualTotal += count;
+      // Acumulado Anual (NÃO ZERA)
+      document.getElementById("annual-label").textContent = `ACUMULADO ANUAL ${currentYear} (NÃO ZERA AO LIMPAR O MÊS)`;
+      const annualTotal = PEOPLE.reduce((sum, p) => sum + (Number(state.annualCounts[p]) || 0), 0);
+      document.getElementById("annual-total-badge").textContent = `${annualTotal} no ano`;
+
+      const annualCards = document.getElementById("annual-cards");
+      annualCards.innerHTML = "";
+      PEOPLE.forEach((p) => {
+        const count = Number(state.annualCounts[p]) || 0;
         const card = document.createElement("div");
-        card.className = "bg-[#0a0a0a] rounded-2xl border border-zinc-800/90 p-3.5 text-center";
+        card.className = "rounded-2xl border border-zinc-800/90 bg-zinc-950/90 p-3 text-center flex flex-col items-center justify-center";
         card.innerHTML = `
-          <p class="text-xs font-bold text-zinc-400 truncate">${escapeHtml(person)}</p>
-          <p class="text-2xl font-extrabold text-white mt-0.5">${count}</p>
-          <p class="text-[10px] text-zinc-500 mt-0.5">no ano</p>
+          <span class="text-xs text-zinc-400 font-medium">${p}</span>
+          <span class="text-2xl font-extrabold text-white mt-0.5">${count}</span>
+          <span class="text-[10px] text-zinc-500 mt-0.5">acumulado ${currentYear}</span>
         `;
-        histStatsEl.appendChild(card);
+        annualCards.appendChild(card);
       });
-      document.getElementById("annualStatsLabel").textContent = `ACUMULADO ANUAL ${currentYear}`;
-      document.getElementById("annualTotalBadge").textContent = `${annualTotal} no ano`;
 
-      // Lista de logs do mês selecionado
-      const monthLogs = state.logs.filter((l) => getLogMonthIndex(l) === state.selectedMonth);
-      document.getElementById("historyCardTitle").textContent = `Histórico de ${MONTH_NAMES[state.selectedMonth]}`;
-      document.getElementById("totalLogsCount").textContent = `${monthLogs.length} registro(s)`;
+      // Lista de logs detalhados do mês selecionado
+      const selName = MONTHS[state.selectedMonthIndex];
+      document.getElementById("history-month-title").textContent = `Histórico de ${selName}`;
 
-      const listEl = document.getElementById("historyList");
+      const entries = Object.entries(state.logs || {})
+        .map(([id, data]) => ({ id, ...data }))
+        .filter((item) => {
+          if (!item.timestamp) return false;
+          const d = new Date(item.timestamp);
+          return d.getMonth() === state.selectedMonthIndex && d.getFullYear() === currentYear;
+        })
+        .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+      document.getElementById("history-count-badge").textContent = `${entries.length} registro(s)`;
+
+      const listEl = document.getElementById("history-list");
       listEl.innerHTML = "";
-      if (!monthLogs.length) {
-        listEl.innerHTML = `<div class="p-8 text-center text-zinc-500 text-sm">Nenhuma tarefa marcada ainda.</div>`;
-        return;
+      if (entries.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "text-sm text-zinc-500 text-center py-6";
+        empty.textContent = "Nenhuma tarefa marcada ainda.";
+        listEl.appendChild(empty);
+      } else {
+        entries.forEach((item) => {
+          const row = document.createElement("div");
+          row.className = "flex items-center justify-between gap-3 p-3 rounded-xl border border-zinc-800/80 bg-black/70";
+          row.innerHTML = `
+            <div class="min-w-0">
+              <p class="text-sm font-bold text-white truncate">✓ ${item.person || "—"}</p>
+              <p class="text-xs text-zinc-400 mt-0.5">${formatDateTime(item.timestamp)}</p>
+            </div>
+            <button type="button" class="btn-del-log px-3 py-1.5 rounded-lg bg-red-950/60 border border-red-800/60 text-red-200 text-xs font-semibold hover:bg-red-900/60 shrink-0">
+              Excluir
+            </button>
+          `;
+          row.querySelector(".btn-del-log").addEventListener("click", () => deleteLog(item.id, item.person));
+          listEl.appendChild(row);
+        });
       }
-
-      monthLogs.forEach((log) => {
-        const row = document.createElement("div");
-        row.className = "px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-zinc-900/40 transition";
-
-        const info = document.createElement("div");
-        info.innerHTML = `
-          <p class="font-bold text-sm text-white">✓ ${escapeHtml(log.person)}</p>
-          <p class="text-xs text-zinc-400 mt-0.5">${escapeHtml(log.dateStr)} às ${escapeHtml(log.timeStr)}</p>
-        `;
-
-        const delBtn = document.createElement("button");
-        delBtn.type = "button";
-        delBtn.className = "text-[11px] font-bold text-rose-300 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 px-2.5 py-1.5 rounded-lg cursor-pointer transition shrink-0";
-        delBtn.textContent = "Excluir";
-        delBtn.addEventListener("click", () => deleteLog(log));
-
-        row.appendChild(info);
-        row.appendChild(delBtn);
-        listEl.appendChild(row);
-      });
     }
 
-    async function markDone(person) {
-      const now = new Date();
-      const dateStr = now.toLocaleDateString("pt-BR");
-      const timeStr = now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-      const monthKey = getCycleKey(now);
-      const entry = {
+    async function checkAutoMonthlyRollover() {
+      if (isHandlingRollover) return;
+      const currentKey = getCurrentCycleKey();
+      const savedKey = state.cycleMeta?.cycleKey;
+      if (savedKey === currentKey) return;
+
+      isHandlingRollover = true;
+      try {
+        // Zera APENAS contagem mensal e atualiza cycleKey; NÃO toca em logs nem annualCounts
+        state.monthlyCounts = getEmptyCounts();
+        state.cycleMeta = {
+          cycleKey: currentKey,
+          lastPerson: state.cycleMeta?.lastPerson || null
+        };
+        saveLocal();
+
+        if (db) {
+          await set(ref(db, "revezamento/monthlyCounts"), getEmptyCounts());
+          await set(ref(db, "revezamento/cycleMeta"), state.cycleMeta);
+        }
+        render();
+      } catch (e) {
+        console.warn("Erro na virada automática:", e);
+      } finally {
+        isHandlingRollover = false;
+      }
+    }
+
+    async function completeTask(person) {
+      const now = Date.now();
+      const currentKey = getCurrentCycleKey(new Date(now));
+
+      // Atualização otimista local
+      state.monthlyCounts[person] = (Number(state.monthlyCounts[person]) || 0) + 1;
+      state.annualCounts[person] = (Number(state.annualCounts[person]) || 0) + 1;
+      state.cycleMeta = { cycleKey: currentKey, lastPerson: person };
+
+      const logPayload = {
         person,
-        task: state.config.taskName,
-        timestamp: now.getTime(),
-        dateStr,
-        timeStr,
-        monthKey,
-        year: now.getFullYear()
+        task: state.taskName,
+        timestamp: now
       };
 
-      state.monthlyCounts = normalizeCounts(state.monthlyCounts);
-      state.monthlyCounts[person] = Number(state.monthlyCounts[person] || 0) + 1;
-
-      state.annualCounts = normalizeCounts(state.annualCounts);
-      state.annualCounts[person] = Number(state.annualCounts[person] || 0) + 1;
-
-      state.cycleMeta.lastPerson = person;
-      state.cycleMeta.cycleKey = monthKey;
-
-      if (db) {
-        try {
-          await push(ref(db, "revezamento/logs"), entry);
-          await set(ref(db, `revezamento/monthlyCounts/${person}`), state.monthlyCounts[person]);
-          await set(ref(db, `revezamento/annualCounts/${person}`), state.annualCounts[person]);
-          await set(ref(db, "revezamento/cycleMeta"), state.cycleMeta);
-          saveLocal();
-          render();
-          showToast(`${person} marcou como concluído!`);
-          return;
-        } catch (e) {
-          console.warn("Erro ao salvar no Firebase, salvando local:", e);
-        }
-      }
-
-      state.logs.unshift({ id: "local_" + now.getTime(), ...entry });
+      const localId = `local_${now}`;
+      state.logs[localId] = logPayload;
       saveLocal();
       render();
-      showToast(`${person} marcado (Modo Local)!`);
-    }
-
-    async function confirmResetCurrentMonth() {
-      const monthName = MONTH_NAMES[new Date().getMonth()];
-      const zeroed = createEmptyCounts(state.config.people);
-
-      // Zera SOMENTE monthlyCounts e cycleMeta.lastPerson
-      state.monthlyCounts = zeroed;
-      state.cycleMeta.lastPerson = "";
-      state.cycleMeta.cycleKey = getCycleKey();
-      saveLocal();
+      showToast(`${person} marcado!`);
 
       if (db) {
         try {
-          await set(ref(db, "revezamento/monthlyCounts"), zeroed);
+          await runTransaction(ref(db, `revezamento/monthlyCounts/${person}`), (cur) => (cur || 0) + 1);
+          await runTransaction(ref(db, `revezamento/annualCounts/${person}`), (cur) => (cur || 0) + 1);
           await set(ref(db, "revezamento/cycleMeta"), state.cycleMeta);
-          closeResetModal();
-          render();
-          showToast(`Contagem de ${monthName} zerada! Histórico e acumulado anual preservados.`);
-          return;
+          const pushed = push(ref(db, "revezamento/logs"));
+          await set(pushed, logPayload);
+          delete state.logs[localId];
+          saveLocal();
+        } catch (e) {
+          console.warn("Erro ao salvar no Firebase:", e);
+        }
+      }
+    }
+
+    async function deleteLog(logId, person) {
+      delete state.logs[logId];
+      saveLocal();
+      render();
+      showToast("Registro excluído");
+
+      if (db && !logId.startsWith("local_")) {
+        try {
+          await remove(ref(db, `revezamento/logs/${logId}`));
+        } catch (e) {
+          console.warn("Erro ao excluir do Firebase:", e);
+        }
+      }
+    }
+
+    async function resetCurrentMonthOnly() {
+      const currentKey = getCurrentCycleKey();
+      // APENAS monthlyCounts e cycleMeta.lastPerson são zerados. logs e annualCounts permanecem intactos!
+      state.monthlyCounts = getEmptyCounts();
+      state.cycleMeta = { cycleKey: currentKey, lastPerson: null };
+      saveLocal();
+      render();
+      closeModal("modal-reset");
+      showToast("Contagem mensal zerada!");
+
+      if (db) {
+        try {
+          await set(ref(db, "revezamento/monthlyCounts"), getEmptyCounts());
+          await set(ref(db, "revezamento/cycleMeta"), state.cycleMeta);
         } catch (e) {
           console.warn("Erro ao zerar mês no Firebase:", e);
         }
       }
-
-      closeResetModal();
-      render();
-      showToast(`Contagem de ${monthName} zerada (Modo Local)!`);
     }
 
-    async function deleteLog(log) {
-      const person = log.person;
-      state.annualCounts = normalizeCounts(state.annualCounts);
-      if (person && Number(state.annualCounts[person] || 0) > 0) {
-        state.annualCounts[person] = Number(state.annualCounts[person]) - 1;
-      }
-
-      if (db && !String(log.id).startsWith("local_")) {
-        try {
-          await remove(ref(db, `revezamento/logs/${log.id}`));
-          if (person) {
-            await set(ref(db, `revezamento/annualCounts/${person}`), state.annualCounts[person]);
-          }
-          saveLocal();
-          render();
-          showToast("Registro excluído.");
-          return;
-        } catch (e) {
-          console.warn("Erro ao excluir registro:", e);
-          showToast("Erro ao excluir no servidor.", true);
-          return;
-        }
-      }
-
-      state.logs = state.logs.filter((item) => item.id !== log.id);
+    async function saveTaskConfig() {
+      const val = document.getElementById("input-task-name").value.trim() || "Reabastecer água";
+      state.taskName = val;
       saveLocal();
       render();
-      showToast("Registro excluído.");
-    }
-
-    function openConfigModal() {
-      document.getElementById("inputTaskName").value = state.config.taskName;
-      document.getElementById("inputPeople").value = state.config.people.join("\n");
-      document.getElementById("settingsModal").classList.remove("hidden");
-    }
-
-    function closeConfigModal() {
-      document.getElementById("settingsModal").classList.add("hidden");
-    }
-
-    async function saveConfig() {
-      const taskName = document.getElementById("inputTaskName").value.trim() || "Reabastecer água";
-      const people = document.getElementById("inputPeople").value
-        .split("\n")
-        .map((s) => s.trim())
-        .filter(Boolean);
-
-      if (!people.length) {
-        showToast("Adicione pelo menos 1 nome.", true);
-        return;
-      }
-
-      state.config = { taskName, people };
-      state.monthlyCounts = normalizeCounts(state.monthlyCounts);
-      state.annualCounts = normalizeCounts(state.annualCounts);
-      saveLocal();
+      closeModal("modal-config");
+      showToast("Configuração salva!");
 
       if (db) {
         try {
-          await set(ref(db, "revezamento/config"), state.config);
+          await set(ref(db, "revezamento/taskName"), val);
         } catch (e) {
-          console.warn("Erro ao salvar config:", e);
+          console.warn("Erro ao salvar tarefa no Firebase:", e);
         }
       }
-
-      closeConfigModal();
-      render();
-      showToast("Configurações salvas!");
     }
 
-    function openResetModal() {
-      const monthName = MONTH_NAMES[new Date().getMonth()];
-      document.getElementById("resetMonthConfirmText").textContent =
-        `Deseja zerar apenas a contagem de ${monthName} na aba Revezamento?`;
-      document.getElementById("resetMonthModal").classList.remove("hidden");
+    function openModal(id) {
+      document.getElementById(id).classList.remove("hidden");
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.add("hidden");
     }
 
-    function closeResetModal() {
-      document.getElementById("resetMonthModal").classList.add("hidden");
-    }
+    function bindEvents() {
+      document.getElementById("nav-revezamento").addEventListener("click", () => {
+        state.activeTab = "revezamento";
+        render();
+      });
+      document.getElementById("nav-historico").addEventListener("click", () => {
+        state.activeTab = "historico";
+        render();
+      });
 
-    function bindUiEvents() {
-      document.getElementById("navBtnRevezamento").addEventListener("click", () => switchTab("revezamento"));
-      document.getElementById("navBtnHistorico").addEventListener("click", () => switchTab("historico"));
-      document.getElementById("btnOpenConfig").addEventListener("click", openConfigModal);
-      document.getElementById("btnCloseConfigX").addEventListener("click", closeConfigModal);
-      document.getElementById("btnCancelConfig").addEventListener("click", closeConfigModal);
-      document.getElementById("btnSaveConfig").addEventListener("click", saveConfig);
-      document.getElementById("btnOpenReset").addEventListener("click", openResetModal);
-      document.getElementById("btnCloseResetX").addEventListener("click", closeResetModal);
-      document.getElementById("btnCancelReset").addEventListener("click", closeResetModal);
-      document.getElementById("btnConfirmReset").addEventListener("click", confirmResetCurrentMonth);
+      document.getElementById("btn-open-config").addEventListener("click", () => {
+        document.getElementById("input-task-name").value = state.taskName;
+        openModal("modal-config");
+      });
+      document.getElementById("btn-close-config").addEventListener("click", () => closeModal("modal-config"));
+      document.getElementById("btn-cancel-config").addEventListener("click", () => closeModal("modal-config"));
+      document.getElementById("btn-save-config").addEventListener("click", saveTaskConfig);
+
+      document.getElementById("btn-open-reset").addEventListener("click", () => openModal("modal-reset"));
+      document.getElementById("btn-cancel-reset").addEventListener("click", () => closeModal("modal-reset"));
+      document.getElementById("btn-confirm-reset").addEventListener("click", resetCurrentMonthOnly);
     }
 
     function bindFirebase() {
-      if (!db) {
-        setSyncStatus("Modo Local", false);
-        return;
+      try {
+        const app = initializeApp(firebaseConfig);
+        db = getDatabase(app);
+
+        onValue(ref(db, ".info/connected"), (snap) => {
+          setOnlineBadge(snap.val() === true);
+        });
+
+        onValue(ref(db, "revezamento/taskName"), (snap) => {
+          if (snap.exists() && snap.val()) {
+            state.taskName = snap.val();
+            saveLocal();
+            render();
+          }
+        });
+
+        onValue(ref(db, "revezamento/monthlyCounts"), (snap) => {
+          state.monthlyCounts = { ...getEmptyCounts(), ...(snap.val() || {}) };
+          saveLocal();
+          render();
+        });
+
+        onValue(ref(db, "revezamento/annualCounts"), (snap) => {
+          state.annualCounts = { ...getEmptyCounts(), ...(snap.val() || {}) };
+          saveLocal();
+          render();
+        });
+
+        onValue(ref(db, "revezamento/cycleMeta"), (snap) => {
+          const val = snap.val();
+          if (val) {
+            state.cycleMeta = {
+              cycleKey: val.cycleKey || getCurrentCycleKey(),
+              lastPerson: val.lastPerson || null
+            };
+            saveLocal();
+          }
+          checkAutoMonthlyRollover();
+          render();
+        });
+
+        onValue(ref(db, "revezamento/logs"), (snap) => {
+          state.logs = snap.val() || {};
+          saveLocal();
+          render();
+        });
+      } catch (e) {
+        console.warn("Firebase indisponível, usando localStorage:", e);
+        setOnlineBadge(false);
       }
-
-      onValue(ref(db, "revezamento/config"), (snap) => {
-        const val = snap.val();
-        if (val && typeof val === "object") {
-          if (val.taskName) state.config.taskName = val.taskName;
-          if (Array.isArray(val.people) && val.people.length) state.config.people = val.people;
-          saveLocal();
-          render();
-        }
-        setSyncStatus("Online • Sincronizado", true);
-      }, () => setSyncStatus("Modo Local", false));
-
-      onValue(ref(db, "revezamento/monthlyCounts"), (snap) => {
-        const val = snap.val();
-        if (val && typeof val === "object") {
-          state.monthlyCounts = normalizeCounts(val);
-          saveLocal();
-          render();
-        }
-        setSyncStatus("Online • Sincronizado", true);
-      }, () => setSyncStatus("Modo Local", false));
-
-      onValue(ref(db, "revezamento/annualCounts"), (snap) => {
-        const val = snap.val();
-        if (val && typeof val === "object") {
-          state.annualCounts = normalizeCounts(val);
-          saveLocal();
-          render();
-        }
-        setSyncStatus("Online • Sincronizado", true);
-      }, () => setSyncStatus("Modo Local", false));
-
-      onValue(ref(db, "revezamento/cycleMeta"), (snap) => {
-        const val = snap.val();
-        if (val && typeof val === "object") {
-          if (typeof val.lastPerson === "string") {
-            state.cycleMeta.lastPerson = val.lastPerson;
-          }
-          if (typeof val.cycleKey === "string") {
-            state.cycleMeta.cycleKey = val.cycleKey;
-          }
-          saveLocal();
-          render();
-        }
-        const remoteCycle = val && typeof val.cycleKey === "string" ? val.cycleKey : null;
-        checkMonthlyRollover(remoteCycle);
-      }, () => setSyncStatus("Modo Local", false));
-
-      onValue(ref(db, "revezamento/logs"), (snap) => {
-        const val = snap.val() || {};
-        const arr = Object.keys(val).map((id) => ({ id, ...val[id] }));
-        arr.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-        state.logs = arr;
-        saveLocal();
-        render();
-        setSyncStatus("Online • Sincronizado", true);
-      }, () => setSyncStatus("Modo Local", false));
     }
-
-    // Expõe helpers globais por segurança
-    window.switchTab = switchTab;
-    window.openConfigModal = openConfigModal;
-    window.closeConfigModal = closeConfigModal;
-    window.openResetModal = openResetModal;
-    window.closeResetModal = closeResetModal;
 
     // Inicialização
     loadLocal();
-    bindUiEvents();
-    checkMonthlyRollover();
+    bindEvents();
     render();
     bindFirebase();
-
-    // Verifica virada de mês automaticamente a cada 60 segundos
-    setInterval(() => {
-      checkMonthlyRollover();
-    }, 60000);
+    checkAutoMonthlyRollover();
+    setInterval(checkAutoMonthlyRollover, 60 * 1000);
   </script>
 </body>
 </html>
