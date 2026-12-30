@@ -233,6 +233,27 @@
     </div>
   </nav>
 
+  <!-- Modal: Confirmar Conclusão da Tarefa -->
+  <div id="modal-confirm-task" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-2xl border border-zinc-800 bg-zinc-950 p-5 max-h-[90dvh] overflow-y-auto flex flex-col gap-4">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-full bg-emerald-950/80 border border-emerald-500/40 flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+        <h3 class="text-base font-bold text-white">Confirmar tarefa?</h3>
+      </div>
+      <p id="confirm-task-message" class="text-sm text-zinc-300 leading-relaxed">
+        Confirmar que <strong class="text-emerald-400">Gabriel</strong> concluiu a tarefa?
+      </p>
+      <div class="flex gap-2 justify-end pt-1">
+        <button id="btn-cancel-confirm-task" type="button" class="px-4 py-2 rounded-xl border border-zinc-700 text-xs font-medium text-zinc-300 hover:bg-zinc-900">Cancelar</button>
+        <button id="btn-ok-confirm-task" type="button" class="px-4 py-2 rounded-xl bg-emerald-500 text-black text-xs font-bold hover:bg-emerald-400">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal: Configurações -->
   <div id="modal-config" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
     <div class="w-full max-w-sm rounded-2xl border border-zinc-800 bg-zinc-950 p-5 max-h-[90dvh] overflow-y-auto flex flex-col gap-4">
@@ -336,7 +357,7 @@
       databaseURL: "https://revezamento-a6083-default-rtdb.firebaseio.com/"
     };
 
-    const LS_KEY = "revezamento_pwa_state_v5";
+    const LS_KEY = "revezamento_pwa_state_v6";
 
     function getCurrentCycleKey(date = new Date()) {
       const y = date.getFullYear();
@@ -380,8 +401,9 @@
     };
 
     // Estado temporário dentro do modal de Configurações
-    // Cada item: { name: string, origName: string | null }
     let draftPeople = [];
+    // Pessoa pendente no modal de confirmação de tarefa
+    let pendingTaskPerson = null;
 
     let db = null;
     let isHandlingRollover = false;
@@ -498,7 +520,7 @@
       document.getElementById("next-person-name").textContent = nextPerson;
       document.getElementById("task-name-display").textContent = state.taskName;
 
-      // Botões dinâmicos das pessoas
+      // Botões dinâmicos das pessoas (agora abrem modal de confirmação)
       const btnContainer = document.getElementById("person-buttons");
       btnContainer.innerHTML = "";
       state.people.forEach((person) => {
@@ -509,7 +531,7 @@
           ? "w-full py-3.5 rounded-xl bg-emerald-500 text-black font-bold text-sm hover:bg-emerald-400 active:scale-[0.98] transition"
           : "w-full py-3.5 rounded-xl bg-zinc-900 border border-zinc-700/80 text-white font-semibold text-sm hover:bg-zinc-800 active:scale-[0.98] transition";
         btn.textContent = isTurn ? `✓ ${person} (Vez)` : `✓ ${person}`;
-        btn.addEventListener("click", () => completeTask(person));
+        btn.addEventListener("click", () => askConfirmTask(person));
         btnContainer.appendChild(btn);
       });
 
@@ -608,6 +630,17 @@
           listEl.appendChild(row);
         });
       }
+    }
+
+    // Abre o modal de confirmação antes de registrar a tarefa
+    function askConfirmTask(person) {
+      pendingTaskPerson = person;
+      const msgEl = document.getElementById("confirm-task-message");
+      msgEl.innerHTML = `Confirmar que <strong class="text-emerald-400"></strong> concluiu <strong class="text-white"></strong>?`;
+      const strongs = msgEl.querySelectorAll("strong");
+      if (strongs[0]) strongs[0].textContent = person;
+      if (strongs[1]) strongs[1].textContent = state.taskName;
+      openModal("modal-confirm-task");
     }
 
     // Renderiza a lista editável/reordenável dentro do Modal de Configurações
@@ -884,6 +917,18 @@
       document.getElementById("nav-historico").addEventListener("click", () => {
         state.activeTab = "historico";
         render();
+      });
+
+      // Modal de confirmação de tarefa
+      document.getElementById("btn-cancel-confirm-task").addEventListener("click", () => {
+        pendingTaskPerson = null;
+        closeModal("modal-confirm-task");
+      });
+      document.getElementById("btn-ok-confirm-task").addEventListener("click", () => {
+        const person = pendingTaskPerson;
+        pendingTaskPerson = null;
+        closeModal("modal-confirm-task");
+        if (person) completeTask(person);
       });
 
       document.getElementById("btn-open-config").addEventListener("click", () => {
