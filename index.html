@@ -144,7 +144,7 @@
       <div class="flex flex-col gap-2.5">
         <div class="flex items-center justify-between px-0.5">
           <h3 id="monthly-label" class="text-[11px] uppercase tracking-wider font-semibold text-zinc-400">
-            CONTAGEM DE DEZEMBRO
+            CONTAGEM DO MÊS
           </h3>
           <span id="monthly-total-badge" class="text-xs font-semibold text-emerald-400">0 no mês</span>
         </div>
@@ -159,10 +159,14 @@
     <section id="tab-historico" class="hidden flex-1 flex flex-col gap-4">
       <header class="flex flex-col gap-2 pt-1">
         <h1 class="text-2xl font-bold tracking-tight">Histórico de Conclusões</h1>
-        <div>
+        <div class="flex items-center justify-between gap-2">
           <span id="status-badge-2" class="inline-block text-[11px] font-medium px-2.5 py-1 rounded-full border border-emerald-500/30 bg-emerald-950/60 text-emerald-400">
             Conectando...
           </span>
+          <!-- Seletor de Ano -->
+          <div id="year-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <!-- Pílulas de anos renderizadas via JS -->
+          </div>
         </div>
       </header>
 
@@ -175,7 +179,7 @@
       <div class="flex flex-col gap-2.5">
         <div class="flex items-center justify-between gap-2 px-0.5">
           <h3 id="annual-label" class="text-[11px] uppercase tracking-wider font-semibold text-zinc-400">
-            ACUMULADO ANUAL 2026 (NÃO ZERA AO LIMPAR O MÊS)
+            ACUMULADO ANUAL (NÃO ZERA AO LIMPAR O MÊS)
           </h3>
           <span id="annual-total-badge" class="text-xs font-semibold text-emerald-400 whitespace-nowrap">0 no ano</span>
         </div>
@@ -185,14 +189,14 @@
         </div>
       </div>
 
-      <!-- Lista Detalhada do Mês Selecionado -->
+      <!-- Lista Detalhada do Mês/Ano Selecionado -->
       <div class="rounded-2xl border border-zinc-800/90 bg-zinc-950/90 overflow-hidden flex flex-col">
         <div class="flex items-center justify-between px-4 py-3.5 border-b border-zinc-800/80">
           <div class="flex items-center gap-2">
             <svg class="w-4 h-4 text-zinc-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
             </svg>
-            <h3 id="history-month-title" class="text-sm font-bold text-white">Histórico de Dezembro</h3>
+            <h3 id="history-month-title" class="text-sm font-bold text-white">Histórico</h3>
           </div>
           <span id="history-count-badge" class="text-xs text-zinc-400">0 registro(s)</span>
         </div>
@@ -357,7 +361,7 @@
       databaseURL: "https://revezamento-a6083-default-rtdb.firebaseio.com/"
     };
 
-    const LS_KEY = "revezamento_pwa_state_v6";
+    const LS_KEY = "revezamento_pwa_state_v7";
 
     function getCurrentCycleKey(date = new Date()) {
       const y = date.getFullYear();
@@ -385,6 +389,17 @@
       return cleaned.length > 0 ? cleaned : [...DEFAULT_PEOPLE];
     }
 
+    function getAvailableYears() {
+      const currentYear = new Date().getFullYear();
+      const years = new Set([currentYear, currentYear - 1]);
+      Object.values(state.logs || {}).forEach((item) => {
+        if (item && item.timestamp) {
+          years.add(new Date(item.timestamp).getFullYear());
+        }
+      });
+      return Array.from(years).sort((a, b) => a - b);
+    }
+
     let state = {
       taskName: "Reabastecer água",
       people: [...DEFAULT_PEOPLE],
@@ -396,13 +411,12 @@
       },
       logs: {},
       selectedMonthIndex: new Date().getMonth(),
+      selectedYear: new Date().getFullYear(),
       activeTab: "revezamento",
       online: false
     };
 
-    // Estado temporário dentro do modal de Configurações
     let draftPeople = [];
-    // Pessoa pendente no modal de confirmação de tarefa
     let pendingTaskPerson = null;
 
     let db = null;
@@ -520,7 +534,7 @@
       document.getElementById("next-person-name").textContent = nextPerson;
       document.getElementById("task-name-display").textContent = state.taskName;
 
-      // Botões dinâmicos das pessoas (agora abrem modal de confirmação)
+      // Botões dinâmicos das pessoas
       const btnContainer = document.getElementById("person-buttons");
       btnContainer.innerHTML = "";
       state.people.forEach((person) => {
@@ -554,7 +568,26 @@
         monthlyCards.appendChild(card);
       });
 
-      // Pílulas de meses (Janeiro -> Dezembro)
+      // Pílulas de Anos (aba Histórico)
+      const availableYears = getAvailableYears();
+      const yearPillsEl = document.getElementById("year-pills");
+      yearPillsEl.innerHTML = "";
+      availableYears.forEach((y) => {
+        const selected = y === state.selectedYear;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = selected
+          ? "px-3 py-1 rounded-full text-xs font-semibold border border-emerald-500/60 bg-emerald-950/80 text-emerald-300 whitespace-nowrap shrink-0"
+          : "px-3 py-1 rounded-full text-xs font-medium border border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-zinc-200 whitespace-nowrap shrink-0";
+        btn.textContent = String(y);
+        btn.addEventListener("click", () => {
+          state.selectedYear = y;
+          render();
+        });
+        yearPillsEl.appendChild(btn);
+      });
+
+      // Pílulas de Meses (Janeiro -> Dezembro)
       const pillsEl = document.getElementById("month-pills");
       pillsEl.innerHTML = "";
       MONTHS.forEach((mName, idx) => {
@@ -572,35 +605,53 @@
         pillsEl.appendChild(btn);
       });
 
-      // Acumulado Anual (NÃO ZERA ao limpar o mês)
-      document.getElementById("annual-label").textContent = `ACUMULADO ANUAL ${currentYear} (NÃO ZERA AO LIMPAR O MÊS)`;
-      const annualTotal = state.people.reduce((sum, p) => sum + (Number(state.annualCounts[p]) || 0), 0);
+      // Acumulado Anual: se for o ano atual mostra annualCounts do Firebase; se for ano passado calcula pelos logs
+      const selYear = state.selectedYear;
+      let displayAnnualCounts = {};
+      if (selYear === currentYear) {
+        document.getElementById("annual-label").textContent = `ACUMULADO ANUAL ${selYear} (NÃO ZERA AO LIMPAR O MÊS)`;
+        state.people.forEach((p) => {
+          displayAnnualCounts[p] = Number(state.annualCounts[p]) || 0;
+        });
+      } else {
+        document.getElementById("annual-label").textContent = `REGISTROS NO HISTÓRICO DE ${selYear}`;
+        state.people.forEach((p) => { displayAnnualCounts[p] = 0; });
+        Object.values(state.logs || {}).forEach((item) => {
+          if (!item || !item.timestamp) return;
+          const d = new Date(item.timestamp);
+          if (d.getFullYear() === selYear && item.person) {
+            displayAnnualCounts[item.person] = (displayAnnualCounts[item.person] || 0) + 1;
+          }
+        });
+      }
+
+      const annualTotal = Object.values(displayAnnualCounts).reduce((sum, v) => sum + (Number(v) || 0), 0);
       document.getElementById("annual-total-badge").textContent = `${annualTotal} no ano`;
 
       const annualCards = document.getElementById("annual-cards");
       annualCards.innerHTML = "";
       state.people.forEach((p) => {
-        const count = Number(state.annualCounts[p]) || 0;
+        const count = Number(displayAnnualCounts[p]) || 0;
         const card = document.createElement("div");
         card.className = "rounded-2xl border border-zinc-800/90 bg-zinc-950/90 p-3 text-center flex flex-col items-center justify-center";
         card.innerHTML = `
           <span class="text-xs text-zinc-400 font-medium truncate max-w-full">${p}</span>
           <span class="text-2xl font-extrabold text-white mt-0.5">${count}</span>
-          <span class="text-[10px] text-zinc-500 mt-0.5">acumulado ${currentYear}</span>
+          <span class="text-[10px] text-zinc-500 mt-0.5">${selYear === currentYear ? `acumulado ${selYear}` : `em ${selYear}`}</span>
         `;
         annualCards.appendChild(card);
       });
 
-      // Lista de logs detalhados do mês selecionado
+      // Lista de logs detalhados do mês e ano selecionados
       const selName = MONTHS[state.selectedMonthIndex];
-      document.getElementById("history-month-title").textContent = `Histórico de ${selName}`;
+      document.getElementById("history-month-title").textContent = `Histórico de ${selName} de ${selYear}`;
 
       const entries = Object.entries(state.logs || {})
         .map(([id, data]) => ({ id, ...data }))
         .filter((item) => {
           if (!item.timestamp) return false;
           const d = new Date(item.timestamp);
-          return d.getMonth() === state.selectedMonthIndex && d.getFullYear() === currentYear;
+          return d.getMonth() === state.selectedMonthIndex && d.getFullYear() === selYear;
         })
         .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
 
@@ -611,7 +662,7 @@
       if (entries.length === 0) {
         const empty = document.createElement("p");
         empty.className = "text-sm text-zinc-500 text-center py-6";
-        empty.textContent = "Nenhuma tarefa marcada ainda.";
+        empty.textContent = `Nenhuma tarefa marcada em ${selName} de ${selYear}.`;
         listEl.appendChild(empty);
       } else {
         entries.forEach((item) => {
@@ -632,7 +683,6 @@
       }
     }
 
-    // Abre o modal de confirmação antes de registrar a tarefa
     function askConfirmTask(person) {
       pendingTaskPerson = person;
       const msgEl = document.getElementById("confirm-task-message");
@@ -643,7 +693,6 @@
       openModal("modal-confirm-task");
     }
 
-    // Renderiza a lista editável/reordenável dentro do Modal de Configurações
     function renderConfigPeopleList() {
       const container = document.getElementById("config-people-list");
       container.innerHTML = "";
@@ -754,7 +803,6 @@
       const now = Date.now();
       const currentKey = getCurrentCycleKey(new Date(now));
 
-      // Atualização otimista local
       state.monthlyCounts[person] = (Number(state.monthlyCounts[person]) || 0) + 1;
       state.annualCounts[person] = (Number(state.annualCounts[person]) || 0) + 1;
       state.cycleMeta = { cycleKey: currentKey, lastPerson: person };
@@ -803,7 +851,6 @@
 
     async function resetCurrentMonthOnly() {
       const currentKey = getCurrentCycleKey();
-      // APENAS monthlyCounts e cycleMeta.lastPerson são zerados. logs e annualCounts permanecem intactos!
       state.monthlyCounts = getEmptyCounts();
       state.cycleMeta = { cycleKey: currentKey, lastPerson: null };
       saveLocal();
@@ -822,7 +869,6 @@
     }
 
     async function resetAnnualCountsOnly() {
-      // APENAS annualCounts é zerado. logs permanecem intactos!
       state.annualCounts = getEmptyCounts();
       saveLocal();
       render();
@@ -842,7 +888,6 @@
       const val = document.getElementById("input-task-name").value.trim() || "Reabastecer água";
       state.taskName = val;
 
-      // Sanitiza nomes editados e mantém contagem de quem foi renomeado
       const newPeople = [];
       const seen = new Set();
       const newMonthly = {};
@@ -870,7 +915,6 @@
         return;
       }
 
-      // Atualiza lastPerson se a pessoa tiver sido renomeada ou removida
       if (state.cycleMeta?.lastPerson) {
         const oldLast = state.cycleMeta.lastPerson;
         if (renameMap[oldLast]) {
@@ -919,7 +963,6 @@
         render();
       });
 
-      // Modal de confirmação de tarefa
       document.getElementById("btn-cancel-confirm-task").addEventListener("click", () => {
         pendingTaskPerson = null;
         closeModal("modal-confirm-task");
